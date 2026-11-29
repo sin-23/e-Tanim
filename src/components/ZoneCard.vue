@@ -13,7 +13,7 @@
         <!-- Pump state; only shown when the parent passes it (Irrigation page) -->
         <span
           v-if="pumpOn !== null"
-          class="flex items-center gap-1.5 text-[0.625rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full flex-shrink-0"
+          class="flex items-center gap-1.5 text-[0.75rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full flex-shrink-0"
           :class="pumpOn ? 'bg-garden-good/15 text-garden-good' : 'bg-garden-base text-garden-dim'"
         >
           <span class="w-1.5 h-1.5 rounded-full" :class="pumpOn ? 'bg-garden-good animate-pulse' : 'bg-garden-dim'" />
@@ -27,28 +27,28 @@
       <!-- Zone Sensor Summary -->
       <div v-else class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <div class="p-2.5 rounded-xl bg-garden-base text-center">
-          <div class="text-[0.625rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Moisture</div>
+          <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Moisture</div>
           <div class="text-base font-mono" :style="{ color: statusColor(zone.sensors.moisture, 'moisture') }">
             {{ zone.sensors.moisture !== null ? `${zone.sensors.moisture} %` : '—' }}
           </div>
         </div>
 
         <div class="p-2.5 rounded-xl bg-garden-base text-center">
-          <div class="text-[0.625rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Temperature</div>
+          <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Temperature</div>
           <div class="text-base font-mono" :style="{ color: statusColor(zone.sensors.temperature, 'temperature') }">
             {{ zone.sensors.temperature !== null ? `${celsiusToDisplay(zone.sensors.temperature)} ${unitLabel}` : '—' }}
           </div>
         </div>
 
         <div class="p-2.5 rounded-xl bg-garden-base text-center">
-          <div class="text-[0.625rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Humidity</div>
+          <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Humidity</div>
           <div class="text-base font-mono" :style="{ color: statusColor(zone.sensors.humidity, 'humidity') }">
             {{ zone.sensors.humidity !== null ? `${zone.sensors.humidity} %` : '—' }}
           </div>
         </div>
 
         <div class="p-2.5 rounded-xl bg-garden-base text-center">
-          <div class="text-[0.625rem] font-bold uppercase tracking-widest text-garden-dim mb-1">VPD</div>
+          <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">VPD</div>
           <div class="text-base font-mono" :style="{ color: statusColor(zone.vpd, 'vpd') }">
             {{ zone.vpd !== null ? zone.vpd : '—' }} kPa
           </div>

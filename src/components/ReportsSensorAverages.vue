@@ -4,11 +4,11 @@
     <div class="rounded-2xl border border-garden-border bg-garden-surface p-4 flex flex-wrap items-end gap-4">
       <DateRangePicker v-model="range" />
       <div>
-        <div class="text-[0.625rem] font-bold text-garden-dim mb-1.5">View</div>
+        <div class="text-[0.75rem] font-bold text-garden-dim mb-1.5">View</div>
         <SegmentedToggle v-model="view" :options="VIEWS" aria-label="Chart view" />
       </div>
       <div v-if="view === 'combined'">
-        <div class="text-[0.625rem] font-bold text-garden-dim mb-1.5">Period</div>
+        <div class="text-[0.75rem] font-bold text-garden-dim mb-1.5">Period</div>
         <SegmentedToggle v-model="period" :options="PERIOD_OPTIONS" aria-label="Period shown" />
       </div>
       <div class="ml-auto">
@@ -17,16 +17,16 @@
       </div>
     </div>
 
-    <div v-if="!systemId" class="rounded-2xl border border-garden-border bg-garden-surface p-10 text-center text-sm font-bold text-garden-text">
+    <div v-if="!systemId" role="status" class="rounded-2xl border border-garden-border bg-garden-surface p-10 text-center text-sm font-bold text-garden-text">
       Not joined to a unit yet.
     </div>
     <StatePanel v-else-if="state !== 'ready'" :state="state" noun="averages" />
 
     <template v-else>
-      <p v-if="skipped" class="text-[0.6875rem] font-semibold text-garden-warn">
+      <p v-if="skipped" class="text-[0.75rem] font-semibold text-garden-warn">
         {{ skipped }} stored average{{ skipped === 1 ? ' was' : 's were' }} ignored because the values were not valid.
       </p>
-      <p v-if="truncated" class="text-[0.6875rem] font-semibold text-garden-warn">
+      <p v-if="truncated" class="text-[0.75rem] font-semibold text-garden-warn">
         Only the newest {{ MAX_SHOWN }} stored averages are loaded. Narrow the range to see older ones.
       </p>
 
@@ -42,7 +42,7 @@
             <div class="text-sm font-bold text-garden-text mb-2">{{ m.title }}</div>
             <div class="grid gap-4 lg:grid-cols-2">
               <div v-for="z in ZONES" :key="z.id">
-                <div class="text-[0.6875rem] font-bold text-garden-dim mb-1">{{ z.label }}</div>
+                <div class="text-[0.75rem] font-bold text-garden-dim mb-1">{{ z.label }}</div>
                 <LineChart :labels="labels" :datasets="zoneSets(m, z.id)" :y-title="unitOf(m)" :decimals="m.decimals"
                            :aria-label="`${m.title}, ${z.label} zone, by period`" />
               </div>
@@ -50,15 +50,18 @@
           </div>
         </template>
       </div>
-      <p class="text-[0.6875rem] text-garden-dim">
+      <p class="text-[0.75rem] text-garden-dim">
         Dashed lines are reference lines: the {{ gateText }} kPa VPD gate and the saved soil moisture thresholds
         (combined view: the normal-start level of each zone; by zone: emergency, normal start and stop).
         Daily is the average of the periods that exist for that date, weighted by sample count.
         Dates and periods are in garden time (UTC+8).
+        <button type="button" class="font-semibold text-garden-primary hover:underline" @click="jumpToTable">View as table</button>
       </p>
 
       <!-- Table -->
-      <AveragesTable :rows="rows" :thresholds="thresholds" />
+      <div id="averages-table" tabindex="-1" class="outline-none scroll-mt-4">
+        <AveragesTable :rows="rows" :thresholds="thresholds" />
+      </div>
     </template>
   </div>
 </template>
@@ -197,4 +200,11 @@ async function buildExport(all = false, format = 'csv') {
   })
 }
 defineExpose({ buildExport })
+
+// The chart values are also in the table below: this link jumps to it.
+function jumpToTable() {
+  const el = document.getElementById('averages-table')
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  el?.focus({ preventScroll: true })
+}
 </script>

@@ -1,7 +1,7 @@
 <template>
   <BaseModal :open="open" :title="`Snapshot · ${fruitId}`" :eyebrow="cropLabel" @close="$emit('close')">
     <div class="p-5 space-y-4">
-      <div class="text-[0.625rem] text-garden-dim">
+      <div class="text-[0.75rem] text-garden-dim">
         {{ entryLabelText }} · {{ formatDateTime(entry.timestamp) }}
       </div>
 
@@ -28,8 +28,8 @@
           :disabled="!requestAllowed || state === 'requesting'"
           @click="sendRequest"
         >{{ state === 'requesting' ? 'Requesting…' : state === 'timedout' || state === 'failed' ? 'Request snapshot again' : 'Request snapshot' }}</button>
-        <p v-if="blockedReason" class="text-[0.625rem] text-garden-warn-ink">{{ blockedReason }}</p>
-        <p v-else-if="typeof requestsLeft === 'number'" class="text-[0.625rem] text-garden-dim">{{ requestsLeft }} requests left today</p>
+        <p v-if="blockedReason" class="text-[0.75rem] text-garden-warn-ink">{{ blockedReason }}</p>
+        <p v-else-if="typeof requestsLeft === 'number'" class="text-[0.75rem] text-garden-dim">{{ requestsLeft }} requests left today</p>
       </div>
     </div>
   </BaseModal>

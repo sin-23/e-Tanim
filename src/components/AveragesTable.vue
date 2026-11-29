@@ -20,7 +20,7 @@
             <template v-for="g in groups" :key="g.key">
               <th v-for="z in ZONES" :key="z.id" scope="col"
                   class="sticky top-8 z-20 bg-garden-surface border-b border-garden-border px-3 text-center">
-                <button type="button" class="font-bold text-[0.6875rem] text-garden-dim hover:text-garden-text"
+                <button type="button" class="font-bold text-[0.75rem] text-garden-dim hover:text-garden-text"
                         @click="sortBy(`${g.key}.${z.id}`)">
                   {{ z.label }}{{ arrow(`${g.key}.${z.id}`) }}
                 </button>
@@ -36,7 +36,7 @@
                   <span class="text-garden-dim transition-transform" :class="isOpen(r.date) ? 'rotate-90' : ''">▸</span>
                   {{ prettyDate(r.date) }}
                 </button>
-                <div class="text-[0.625rem] font-semibold text-garden-dim ml-4">Daily</div>
+                <div class="text-[0.75rem] font-semibold text-garden-dim ml-4">Daily</div>
               </th>
               <template v-for="g in groups" :key="g.key">
                 <td v-for="z in ZONES" :key="z.id" class="border-b border-garden-border px-3 py-2.5 text-center align-top">
@@ -68,11 +68,11 @@
     <div v-for="r in pageRows" :key="r.date" class="rounded-2xl border border-garden-border bg-garden-surface p-3">
       <button type="button" class="w-full flex items-center justify-between font-bold text-sm text-garden-text"
               :aria-expanded="isOpen(r.date)" @click="toggle(r.date)">
-        <span>{{ prettyDate(r.date) }} <span class="text-[0.625rem] font-semibold text-garden-dim">Daily</span></span>
+        <span>{{ prettyDate(r.date) }} <span class="text-[0.75rem] font-semibold text-garden-dim">Daily</span></span>
         <span class="text-garden-dim">{{ isOpen(r.date) ? '▾' : '▸' }}</span>
       </button>
       <template v-for="part in cardParts(r)" :key="part.label">
-        <div class="mt-3 text-[0.625rem] font-bold uppercase tracking-wide text-garden-dim">{{ part.label }}</div>
+        <div class="mt-3 text-[0.75rem] font-bold uppercase tracking-wide text-garden-dim">{{ part.label }}</div>
         <div class="mt-1 grid grid-cols-[5rem_1fr_1fr] gap-x-2 gap-y-1.5 text-xs">
           <div />
           <div class="font-bold text-garden-dim text-center">Lowland</div>
@@ -140,8 +140,8 @@ const Cell = defineComponent({
     h('div', {
       class: ['font-mono tabular-nums', p.c.warn ? 'text-garden-warn' : 'text-garden-text'],
       title: p.c.flag ? 'Below the VPD gate: irrigation does not start on a normal run' : undefined,
-    }, [p.c.main, p.c.flag ? h('span', { class: 'ml-1 text-[0.625rem]' }, '▼') : null]),
-    p.c.range ? h('div', { class: 'font-mono text-[0.6875rem] text-garden-dim tabular-nums' }, p.c.range) : null,
+    }, [p.c.main, p.c.flag ? h('span', { class: 'ml-1 text-[0.75rem]' }, '▼') : null]),
+    p.c.range ? h('div', { class: 'font-mono text-[0.75rem] text-garden-dim tabular-nums' }, p.c.range) : null,
   ]),
 })
 

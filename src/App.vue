@@ -13,7 +13,7 @@
     <template v-if="!isConfigured">
       <div class="min-h-screen flex items-center justify-center p-6 bg-garden-void">
         <div class="max-w-md text-center space-y-4">
-          <div class="text-5xl">🌱</div>
+          <div class="mx-auto w-14 h-14 rounded-2xl bg-garden-primary flex items-center justify-center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></div>
           <h1 class="font-display text-2xl font-bold text-garden-text">
             Firebase Not Configured
           </h1>
@@ -28,7 +28,7 @@
 
     <!-- App shell: sidebar + header -->
     <template v-else-if="showNav">
-      <div class="flex h-screen overflow-hidden bg-garden-void">
+      <div class="flex h-dvh overflow-hidden bg-garden-void">
         <SidebarNav :mobile-open="sidebarOpen" @close="sidebarOpen = false" />
 
         <div class="flex-1 flex flex-col overflow-hidden">

@@ -59,7 +59,7 @@
         class="w-1.5 h-1.5 rounded-full transition-colors duration-300"
         :style="{ background: statusColor }"
       ></span>
-      <span class="text-[0.625rem] font-medium text-garden-dim uppercase tracking-widest">{{ label }}</span>
+      <span class="text-[0.75rem] font-medium text-garden-dim uppercase tracking-widest">{{ label }}</span>
     </div>
   </div>
 </template>
@@ -73,7 +73,7 @@ const props = defineProps({
   max:         { type: Number, default: 100 },
   unit:        { type: String, default: '%' },
   label:       { type: String, default: 'Sensor' },
-  color:       { type: String, default: '#00E676' },
+  color:       { type: String, default: 'rgb(var(--garden-good))' },
   status:      { type: String, default: 'ok' },   // 'ok' | 'low' | 'high' | 'unknown'
   size:        { type: Number, default: 120 },
   strokeWidth: { type: Number, default: 8 },
@@ -103,10 +103,10 @@ const valueFontSize = computed(() => Math.round(props.size * 0.175))
 const unitFontSize  = computed(() => Math.round(props.size * 0.10))
 
 const STATUS_COLORS = {
-  ok:      '#00E676',
-  low:     '#FFD740',
-  high:    '#FF5252',
-  unknown: '#3D6347',
+  ok:      'rgb(var(--garden-good))',
+  low:     'rgb(var(--garden-warn))',
+  high:    'rgb(var(--garden-danger))',
+  unknown: 'rgb(var(--garden-muted))',
 }
 
 const statusColor = computed(() => STATUS_COLORS[props.status] ?? STATUS_COLORS.unknown)

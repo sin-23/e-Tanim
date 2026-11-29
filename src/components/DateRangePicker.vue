@@ -1,6 +1,6 @@
 <template>
   <div class="relative">
-    <label class="text-[0.625rem] font-bold text-garden-dim">Range
+    <label class="text-[0.75rem] font-bold text-garden-dim">Range
       <select :value="modelValue.preset" :class="inputCls" @change="selectPreset($event.target.value)">
         <option v-for="p in PRESETS" :key="p.id" :value="p.id">{{ p.label }}</option>
       </select>
@@ -9,7 +9,7 @@
     <button
       v-if="modelValue.preset === 'custom' && chipText"
       type="button"
-      class="mt-2 inline-flex items-center px-2.5 py-1 rounded-full bg-garden-primary/10 border border-garden-primary/30 text-[0.625rem] font-bold text-garden-primary"
+      class="mt-2 inline-flex items-center px-2.5 py-1 rounded-full bg-garden-primary/10 border border-garden-primary/30 text-[0.75rem] font-bold text-garden-primary"
       @click="open = true"
     >{{ chipText }}</button>
 
@@ -18,10 +18,10 @@
       class="absolute left-0 top-full mt-2 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-garden-border bg-garden-surface shadow-card p-4"
     >
       <div class="grid grid-cols-2 gap-3">
-        <label class="text-[0.625rem] font-bold text-garden-dim">From
+        <label class="text-[0.75rem] font-bold text-garden-dim">From
           <input v-model="from" type="date" :max="today" :class="inputCls" />
         </label>
-        <label class="text-[0.625rem] font-bold text-garden-dim">To
+        <label class="text-[0.75rem] font-bold text-garden-dim">To
           <input v-model="to" type="date" :max="today" :class="inputCls" />
         </label>
       </div>
@@ -30,12 +30,12 @@
           v-for="s in shortcuts"
           :key="s.label"
           type="button"
-          class="px-2.5 py-1.5 rounded-full border border-garden-border text-[0.625rem] font-bold text-garden-dim hover:text-garden-primary hover:bg-garden-base"
+          class="px-2.5 py-1.5 rounded-full border border-garden-border text-[0.75rem] font-bold text-garden-dim hover:text-garden-primary hover:bg-garden-base"
           @click="from = s.from; to = s.to"
         >{{ s.label }}</button>
       </div>
-      <p v-if="error" class="text-[0.6875rem] font-semibold text-garden-danger mt-3">{{ error }}</p>
-      <p class="text-[0.625rem] text-garden-dim mt-3">Dates in garden time (UTC+8)</p>
+      <p v-if="error" class="text-[0.75rem] font-semibold text-garden-danger mt-3">{{ error }}</p>
+      <p class="text-[0.75rem] text-garden-dim mt-3">Dates in garden time (UTC+8)</p>
       <div class="flex justify-end gap-2 mt-3">
         <button type="button" class="px-3 py-2 rounded-xl border border-garden-border text-xs font-bold text-garden-dim" @click="open = false">Cancel</button>
         <button type="button" class="px-4 py-2 rounded-xl bg-garden-primary text-white text-xs font-bold disabled:opacity-50" :disabled="!!error" @click="apply">Apply</button>

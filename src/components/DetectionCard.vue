@@ -22,7 +22,7 @@
               {{ crop.error ? '—' : counts(crop).total }}
             </div>
           </template>
-          <div class="text-[0.5625rem] font-extrabold uppercase tracking-widest text-garden-dim">
+          <div class="text-[0.75rem] font-extrabold uppercase tracking-widest text-garden-dim">
             Detections
           </div>
         </div>
@@ -38,25 +38,25 @@
 
       <!-- 3 count boxes: Underripe, Ripe, Damaged -->
       <div class="p-4 grid grid-cols-3 gap-3">
-        <div class="rounded-2xl border p-4 text-center bg-garden-base text-garden-dim border-garden-border">
-          <div class="text-[0.5625rem] font-extrabold uppercase tracking-widest opacity-75">Underripe</div>
+        <div class="rounded-2xl border px-2 py-4 text-center bg-garden-base text-garden-dim border-garden-border">
+          <div class="text-[0.75rem] font-extrabold uppercase tracking-wide opacity-75">Underripe</div>
           <div class="text-3xl font-extrabold font-mono mt-1">{{ crop.underripe }}</div>
         </div>
 
-        <div class="rounded-2xl border p-4 text-center bg-garden-good/10 text-garden-good border-garden-good/40">
-          <div class="text-[0.5625rem] font-extrabold uppercase tracking-widest opacity-75">Ripe</div>
+        <div class="rounded-2xl border px-2 py-4 text-center bg-garden-good/10 text-garden-good border-garden-good/40">
+          <div class="text-[0.75rem] font-extrabold uppercase tracking-wide opacity-75">Ripe</div>
           <div class="text-3xl font-extrabold font-mono mt-1">{{ crop.ripe }}</div>
         </div>
 
-        <div class="rounded-2xl border p-4 text-center bg-garden-danger/10 text-garden-danger border-garden-danger/40">
-          <div class="text-[0.5625rem] font-extrabold uppercase tracking-widest opacity-75">Damaged</div>
+        <div class="rounded-2xl border px-2 py-4 text-center bg-garden-danger/10 text-garden-danger border-garden-danger/40">
+          <div class="text-[0.75rem] font-extrabold uppercase tracking-wide opacity-75">Damaged</div>
           <div class="text-3xl font-extrabold font-mono mt-1">{{ crop.damaged }}</div>
         </div>
       </div>
 
       <!-- Last update / confidence -->
       <p
-        class="px-5 text-[0.625rem]"
+        class="px-5 text-[0.75rem]"
         :class="[
           showFruitLog ? 'pb-1' : 'pb-4',
           crop.stale ? 'text-garden-warn font-semibold' : 'text-garden-dim'
@@ -76,14 +76,14 @@
           >
             <span class="font-mono text-xs font-extrabold text-garden-text w-10">#{{ f.id }}</span>
             <StatusBadge class="font-extrabold uppercase tracking-wider" :tone="stageTone[f.stage || 'unknown']">{{ f.stage || 'Not evaluated' }}</StatusBadge>
-            <span v-if="f.confidence !== null" class="ml-auto text-[0.6875rem] font-mono text-garden-dim">
+            <span v-if="f.confidence !== null" class="ml-auto text-[0.75rem] font-mono text-garden-dim">
               {{ Math.round(f.confidence * 100) }}%
             </span>
           </div>
         </div>
         <div v-else class="flex items-center gap-3 p-3 rounded-xl bg-garden-base border border-dashed border-garden-border">
           <span class="text-garden-dim"><CameraIconSvg /></span>
-          <div class="text-[0.6875rem] text-garden-dim">No fruit currently tracked.</div>
+          <div class="text-[0.75rem] text-garden-dim">No fruit currently tracked.</div>
         </div>
       </div>
     </template>

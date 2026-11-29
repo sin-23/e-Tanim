@@ -4,9 +4,9 @@
     <span class="text-lg leading-none mt-0.5">{{ notification.emoji }}</span>
     <div class="min-w-0 flex-1">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[0.6875rem] font-semibold" :class="toneText">{{ notification.label }}</span>
+        <span class="text-[0.75rem] font-semibold" :class="toneText">{{ notification.label }}</span>
         <div class="flex items-center gap-1 flex-shrink-0">
-          <span class="text-[0.625rem] text-garden-dim">{{ timeText }}</span>
+          <span class="text-[0.75rem] text-garden-dim">{{ timeText }}</span>
           <button
             class="p-0.5 rounded text-garden-dim hover:text-garden-text hover:bg-garden-base transition-colors"
             aria-label="Dismiss notification"
@@ -20,25 +20,25 @@
         </div>
       </div>
       <p class="text-xs text-garden-text break-words">{{ notification.message }}</p>
-      <p v-if="notification.source" class="text-[0.625rem] text-garden-dim mt-0.5">{{ notification.source }}</p>
+      <p v-if="notification.source" class="text-[0.75rem] text-garden-dim mt-0.5">{{ notification.source }}</p>
       <!-- Harvest check: act, or show the shared resolution with Undo -->
       <div v-if="notification.type === 'harvest_check'" class="mt-1.5">
-        <p v-if="!notification.resolved" class="text-[0.6875rem] text-garden-dim mb-1.5">Is the fruit still on the plant?</p>
+        <p v-if="!notification.resolved" class="text-[0.75rem] text-garden-dim mb-1.5">Is the fruit still on the plant?</p>
         <div v-if="!notification.resolved" class="flex flex-wrap gap-1.5">
           <button
             type="button"
-            class="px-2.5 py-1 rounded-lg border border-garden-border text-[0.6875rem] font-bold text-garden-text hover:bg-garden-base disabled:opacity-50"
+            class="px-2.5 py-1 rounded-lg border border-garden-border text-[0.75rem] font-bold text-garden-text hover:bg-garden-base disabled:opacity-50"
             :disabled="busy"
             @click.stop="$emit('resolve', notification, 'not_harvested')"
           >Still on the plant</button>
           <button
             type="button"
-            class="px-2.5 py-1 rounded-lg border border-garden-border text-[0.6875rem] font-bold text-garden-dim hover:bg-garden-base disabled:opacity-50"
+            class="px-2.5 py-1 rounded-lg border border-garden-border text-[0.75rem] font-bold text-garden-dim hover:bg-garden-base disabled:opacity-50"
             :disabled="busy"
             @click.stop="$emit('resolve', notification, 'dismissed')"
           >Keep as harvested</button>
         </div>
-        <p v-else class="text-[0.6875rem] text-garden-dim">
+        <p v-else class="text-[0.75rem] text-garden-dim">
           {{ resolutionText }}
           <button
             v-if="notification.canUndo"
@@ -65,25 +65,25 @@
     <span class="text-base flex-shrink-0 mt-0.5">{{ notification.emoji }}</span>
     <div class="min-w-0 flex-1">
       <div class="text-xs font-semibold leading-snug" :class="toneText">{{ notification.message }}</div>
-      <div class="text-[0.625rem] text-garden-dim mt-0.5">{{ timeText }}</div>
+      <div class="text-[0.75rem] text-garden-dim mt-0.5">{{ timeText }}</div>
       <!-- Harvest check: act, or show the shared resolution with Undo -->
       <div v-if="notification.type === 'harvest_check'" class="mt-1.5">
-        <p v-if="!notification.resolved" class="text-[0.6875rem] text-garden-dim mb-1.5">Is the fruit still on the plant?</p>
+        <p v-if="!notification.resolved" class="text-[0.75rem] text-garden-dim mb-1.5">Is the fruit still on the plant?</p>
         <div v-if="!notification.resolved" class="flex flex-wrap gap-1.5">
           <button
             type="button"
-            class="px-2.5 py-1 rounded-lg border border-garden-border text-[0.6875rem] font-bold text-garden-text hover:bg-garden-base disabled:opacity-50"
+            class="px-2.5 py-1 rounded-lg border border-garden-border text-[0.75rem] font-bold text-garden-text hover:bg-garden-base disabled:opacity-50"
             :disabled="busy"
             @click.stop="$emit('resolve', notification, 'not_harvested')"
           >Still on the plant</button>
           <button
             type="button"
-            class="px-2.5 py-1 rounded-lg border border-garden-border text-[0.6875rem] font-bold text-garden-dim hover:bg-garden-base disabled:opacity-50"
+            class="px-2.5 py-1 rounded-lg border border-garden-border text-[0.75rem] font-bold text-garden-dim hover:bg-garden-base disabled:opacity-50"
             :disabled="busy"
             @click.stop="$emit('resolve', notification, 'dismissed')"
           >Keep as harvested</button>
         </div>
-        <p v-else class="text-[0.6875rem] text-garden-dim">
+        <p v-else class="text-[0.75rem] text-garden-dim">
           {{ resolutionText }}
           <button
             v-if="notification.canUndo"

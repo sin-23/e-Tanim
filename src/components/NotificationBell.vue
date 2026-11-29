@@ -2,15 +2,18 @@
   <div ref="root" class="relative">
     <button
       class="relative p-2 rounded-xl text-garden-dim hover:bg-garden-base hover:text-garden-primary transition-colors"
-      aria-label="Notifications"
+      :aria-label="unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'"
+      aria-haspopup="true"
+      :aria-expanded="open"
+      ref="btn"
       @click="toggle"
     >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
       </svg>
       <span
         v-if="unreadCount > 0"
-        class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-garden-danger text-white text-[0.625rem] font-semibold flex items-center justify-center"
+        class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-garden-danger text-white text-[0.75rem] font-semibold flex items-center justify-center"
       >{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
     </button>
 
@@ -22,7 +25,7 @@
         <h2 class="text-sm font-semibold text-garden-text">Notifications</h2>
         <button
           v-if="unreadCount > 0"
-          class="text-[0.6875rem] font-semibold text-garden-primary hover:underline"
+          class="text-[0.75rem] font-semibold text-garden-primary hover:underline"
           @click="markAllRead"
         >Mark all read</button>
       </div>
@@ -66,10 +69,14 @@ const {
 
 const open = ref(false)
 const root = ref(null)
+const btn = ref(null)
 const now = ref(Date.now())
 let timer = null
 
 function toggle() { open.value = !open.value; now.value = Date.now() }
+function onKey(e) {
+  if (e.key === 'Escape' && open.value) { open.value = false; btn.value?.focus() }
+}
 function onOutside(e) { if (root.value && !root.value.contains(e.target)) open.value = false }
 
 function timeAgo(ms) {
@@ -82,10 +89,12 @@ function timeAgo(ms) {
 
 onMounted(() => {
   document.addEventListener('click', onOutside)
+  document.addEventListener('keydown', onKey)
   timer = setInterval(() => { now.value = Date.now() }, 30000)
 })
 onUnmounted(() => {
   document.removeEventListener('click', onOutside)
+  document.removeEventListener('keydown', onKey)
   clearInterval(timer)
 })
 </script>

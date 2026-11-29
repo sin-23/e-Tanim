@@ -5,7 +5,7 @@
       <button
         v-for="t in TABS"
         :key="t.id"
-        class="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-150"
+        class="touch-44 flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-150"
         :class="tab === t.id
           ? 'bg-garden-surface text-garden-text shadow-sm'
           : 'text-garden-dim hover:text-garden-text'"
@@ -25,7 +25,7 @@
         </svg>
         <div>
           <div class="text-xs font-bold text-garden-danger">Water Reservoir Locked</div>
-          <p class="text-[0.6875rem] text-garden-danger/80 font-medium">
+          <p class="text-[0.75rem] text-garden-danger/80 font-medium">
             Water level at or below its low-level threshold. Automatic irrigation and misting are suspended
             until the reservoir is refilled.
           </p>
@@ -97,7 +97,7 @@
                 <span class="text-lg">{{ crop.emoji }}</span>
                 <div>
                   <div class="font-bold text-sm text-garden-text">{{ crop.label }}</div>
-                  <div class="text-[0.625rem] text-garden-dim capitalize">{{ crop.climate }} Zone</div>
+                  <div class="text-[0.75rem] text-garden-dim capitalize">{{ crop.climate }} Zone</div>
                 </div>
               </div>
 
@@ -111,7 +111,7 @@
                   :key="row.label"
                   class="p-2.5 rounded-xl bg-garden-base text-center"
                 >
-                  <div class="text-[0.625rem] font-bold uppercase tracking-widest text-garden-dim mb-1">
+                  <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">
                     {{ row.label }}
                   </div>
                   <div class="text-base font-mono" :style="{ color: row.color }">
@@ -150,7 +150,7 @@
           <div class="flex items-center justify-between gap-2 mb-3">
             <h3 class="text-sm font-semibold text-garden-text">Highland Sensor</h3>
             <span
-              class="flex items-center gap-1.5 text-[0.625rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full flex-shrink-0"
+              class="flex items-center gap-1.5 text-[0.75rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full flex-shrink-0"
               :class="mistingRunning ? 'bg-garden-good/15 text-garden-good' : 'bg-garden-base text-garden-dim'"
             >
               <span class="w-1.5 h-1.5 rounded-full" :class="mistingRunning ? 'bg-garden-good animate-pulse' : 'bg-garden-dim'" />
@@ -165,31 +165,31 @@
 
           <div v-else class="grid grid-cols-2 gap-3">
             <div class="p-4 rounded-2xl bg-garden-base border border-garden-border text-center">
-              <div class="text-[0.625rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Temperature</div>
+              <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Temperature</div>
               <div class="text-2xl font-mono" :style="{ color: statusColor(misting.sensors.value?.temperature ?? null, 'highland', 'temperature') }">
                 {{ tempDisplay !== null ? `${tempDisplay}${unitLabel}` : '—' }}
               </div>
               <div class="flex items-center justify-center gap-1.5 mt-2">
-                <span class="text-[0.625rem] font-medium text-garden-dim">
+                <span class="text-[0.75rem] font-medium text-garden-dim">
                   Threshold: {{ celsiusToDisplay(misting.config.value.tempOn) }}{{ unitLabel }}
                 </span>
               </div>
             </div>
 
             <div class="p-4 rounded-2xl bg-garden-base border border-garden-border text-center">
-              <div class="text-[0.625rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Humidity</div>
+              <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Humidity</div>
               <div class="text-2xl font-mono" :style="{ color: statusColor(misting.sensors.value?.humidity ?? null, 'highland', 'humidity') }">
                 {{ humidityDisplay ?? '—' }}
               </div>
               <div class="flex items-center justify-center gap-1.5 mt-2">
-                <span class="text-[0.625rem] font-medium text-garden-dim">
+                <span class="text-[0.75rem] font-medium text-garden-dim">
                   Threshold: {{ misting.config.value.humidityOn }} %
                 </span>
               </div>
             </div>
           </div>
 
-          <p v-if="misting.sensorErr.value" class="text-[0.6875rem] text-garden-dim mt-3">{{ misting.sensorErr.value }}</p>
+          <p v-if="misting.sensorErr.value" class="text-[0.75rem] text-garden-dim mt-3">{{ misting.sensorErr.value }}</p>
         </div>
         <!-- Thresholds + manual override: RelayControl (pump 4) already handles
              both the config/misting threshold modal and the manual relay/countdown UI -->

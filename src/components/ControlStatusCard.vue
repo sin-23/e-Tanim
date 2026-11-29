@@ -10,7 +10,7 @@
 
       <div class="flex-1 min-w-0">
         <div class="text-xs font-bold text-garden-text truncate">{{ title }}</div>
-        <div class="text-[0.5625rem] text-garden-dim mt-0.5 truncate">{{ subtitle }}</div>
+        <div class="text-[0.75rem] text-garden-dim mt-0.5 leading-snug">{{ subtitle }}</div>
       </div>
 
       <div class="text-right flex-shrink-0">
@@ -21,7 +21,7 @@
             :style="{ backgroundColor: tone }"
           />
           <span
-            class="text-[0.625rem] font-bold"
+            class="text-[0.75rem] font-bold"
             :style="{ color: tone }"
           >{{ status }}</span>
         </div>

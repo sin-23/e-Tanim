@@ -13,23 +13,23 @@
 
     <section class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm p-4">
       <div class="grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_1.5fr_1.2fr] gap-3">
-        <label v-for="filter in filterOptions" :key="filter.key" class="text-[0.625rem] font-bold text-garden-dim">{{ filter.label }}
+        <label v-for="filter in filterOptions" :key="filter.key" class="text-[0.75rem] font-bold text-garden-dim">{{ filter.label }}
           <select v-model="filters[filter.key]" :class="inputCls">
             <option v-for="option in filter.options" :key="option">{{ option }}</option>
           </select>
         </label>
-        <label class="col-span-2 lg:col-span-1 text-[0.625rem] font-bold text-garden-dim">Fruit ID
+        <label class="col-span-2 lg:col-span-1 text-[0.75rem] font-bold text-garden-dim">Fruit ID
           <input v-model="filters.search" :class="inputCls" placeholder="Search ID" />
         </label>
         <div class="col-span-2 lg:col-span-1">
-          <div class="text-[0.625rem] font-bold text-garden-dim">Sort</div>
+          <div class="text-[0.75rem] font-bold text-garden-dim">Sort</div>
           <div class="flex gap-2">
             <select v-model="filters.sort" :class="inputCls">
               <option v-for="s in SORTS" :key="s">{{ s }}</option>
             </select>
             <button
               type="button"
-              class="mt-1.5 w-10 flex-shrink-0 rounded-xl border border-garden-border bg-garden-surface text-garden-dim hover:text-garden-primary"
+              class="touch-44 mt-1.5 w-11 flex-shrink-0 rounded-xl border border-garden-border bg-garden-surface text-garden-dim hover:text-garden-primary"
               :aria-label="sortDir === 'asc' ? 'Sort descending' : 'Sort ascending'"
               @click="sortDir = sortDir === 'asc' ? 'desc' : 'asc'"
             >{{ sortDir === 'asc' ? '↑' : '↓' }}</button>
@@ -41,7 +41,7 @@
     <section class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm overflow-hidden">
       <div class="px-4 py-3 border-b border-garden-border">
         <h2 class="text-sm font-extrabold text-garden-text">Fruit list</h2>
-        <p class="text-[0.625rem] text-garden-dim">{{ filteredFruits.length }} tracked fruit</p>
+        <p class="text-[0.75rem] text-garden-dim">{{ filteredFruits.length }} tracked fruit</p>
       </div>
 
       <div v-if="loading" class="p-10 text-center text-xs text-garden-dim">Loading tracked fruit…</div>
@@ -58,13 +58,13 @@
         <div class="hidden md:block overflow-x-auto">
           <!-- table-fixed with set column widths: the table no longer re-flows when a
                status, badge or button label changes length -->
-          <table class="w-full min-w-[70rem] table-fixed text-left">
+          <table class="w-full min-w-[72rem] table-fixed text-left">
             <colgroup>
               <col class="w-[6rem]" /><col class="w-[6rem]" /><col class="w-[6rem]" />
-              <col class="w-[5.5rem]" /><col class="w-[9.5rem]" /><col class="w-[9.5rem]" />
-              <col class="w-[13rem]" /><col class="w-[5rem]" /><col class="w-[8.5rem]" />
+              <col class="w-[7rem]" /><col class="w-[9.5rem]" /><col class="w-[9.5rem]" />
+              <col class="w-[13rem]" /><col class="w-[6.5rem]" /><col class="w-[8.5rem]" />
             </colgroup>
-            <thead class="bg-garden-base text-[0.625rem] uppercase tracking-wider text-garden-dim">
+            <thead class="bg-garden-base text-[0.75rem] uppercase tracking-wide text-garden-dim">
               <tr><th v-for="h in headers" :key="h" class="px-3 py-3 font-bold">{{ h }}</th></tr>
             </thead>
             <tbody class="divide-y divide-garden-border">
@@ -113,7 +113,7 @@
               </div>
               <StatusBadge size="sm" :tone="STAGE_TONE[fruit.stage]" class="capitalize">{{ fruit.stage }}</StatusBadge>
             </div>
-            <div class="grid grid-cols-2 gap-2 mt-3 text-[0.625rem]">
+            <div class="grid grid-cols-2 gap-2 mt-3 text-[0.75rem]">
               <div><span class="text-garden-dim">First seen</span><div class="text-garden-text mt-0.5">{{ formatDateTime(fruit.firstSeen) }}</div></div>
               <div><span class="text-garden-dim">Last seen</span><div class="text-garden-text mt-0.5">{{ formatDateTime(fruit.updatedAt) }}</div></div>
             </div>
@@ -125,14 +125,14 @@
               <button
                 v-if="latestEntry(fruit)"
                 type="button"
-                class="text-[0.625rem] font-bold text-garden-primary"
+                class="text-[0.75rem] font-bold text-garden-primary"
                 @click="openSnapshot(fruit, latestEntry(fruit))"
               >Snapshot</button>
             </div>
             <button
               v-if="fruit.status !== FRUIT_STATUS.presumed"
               type="button"
-              class="mt-3 w-full py-2 rounded-lg border border-garden-border text-[0.625rem] font-bold text-garden-primary disabled:opacity-50"
+              class="mt-3 w-full py-2 rounded-lg border border-garden-border text-[0.75rem] font-bold text-garden-primary disabled:opacity-50"
               :disabled="busyKey === `${fruit.cropId}/${fruit.id}`"
               @click="toggleHarvest(fruit)"
             >{{ fruit.status === FRUIT_STATUS.harvested ? 'Undo' : 'Mark as harvested' }}</button>

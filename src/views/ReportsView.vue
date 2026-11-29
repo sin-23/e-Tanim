@@ -7,7 +7,7 @@
       <div ref="menuRoot" class="ml-auto relative">
         <button
           ref="menuButton" type="button"
-          class="whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-garden-primary text-white text-xs font-bold disabled:opacity-60"
+          class="touch-44 whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-garden-primary text-white text-xs font-bold disabled:opacity-60"
           aria-haspopup="true" :aria-expanded="menuOpen" aria-controls="export-menu"
           :disabled="exporting" @click="menuOpen = !menuOpen"
         >
@@ -21,25 +21,25 @@
           class="absolute right-0 top-full mt-2 z-30 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-garden-border bg-garden-surface shadow-card p-4 space-y-4"
         >
           <fieldset>
-            <legend class="text-[0.625rem] font-bold uppercase tracking-wider text-garden-dim mb-2">What to export</legend>
+            <legend class="text-[0.75rem] font-bold uppercase tracking-wider text-garden-dim mb-2">What to export</legend>
             <label class="flex items-start gap-2.5 p-2 rounded-xl cursor-pointer hover:bg-garden-base" :class="scope === 'tab' ? 'bg-garden-base' : ''">
               <input v-model="scope" type="radio" name="export-scope" value="tab" class="mt-0.5 accent-garden-primary" />
               <span>
                 <span class="block text-xs font-bold text-garden-text">This tab: {{ tab === 'sensors' ? 'Sensor Averages' : 'Detections' }}</span>
-                <span class="block text-[0.6875rem] text-garden-dim">The date range you chose</span>
+                <span class="block text-[0.75rem] text-garden-dim">The date range you chose</span>
               </span>
             </label>
             <label class="flex items-start gap-2.5 p-2 rounded-xl cursor-pointer hover:bg-garden-base" :class="scope === 'all' ? 'bg-garden-base' : ''">
               <input v-model="scope" type="radio" name="export-scope" value="all" class="mt-0.5 accent-garden-primary" />
               <span>
                 <span class="block text-xs font-bold text-garden-text">Everything</span>
-                <span class="block text-[0.6875rem] text-garden-dim">Both tabs, all dates (ignores the date ranges)</span>
+                <span class="block text-[0.75rem] text-garden-dim">Both tabs, all dates (ignores the date ranges)</span>
               </span>
             </label>
           </fieldset>
 
           <div>
-            <div class="text-[0.625rem] font-bold uppercase tracking-wider text-garden-dim mb-2">Download as</div>
+            <div class="text-[0.75rem] font-bold uppercase tracking-wider text-garden-dim mb-2">Download as</div>
             <div class="space-y-1.5">
               <button
                 v-for="f in FORMATS" :key="f.id" type="button"
@@ -47,14 +47,14 @@
                 @click="runExport(f.id)"
               >
                 <span class="block text-xs font-bold text-garden-text">{{ f.label }}</span>
-                <span class="block text-[0.6875rem] text-garden-dim">{{ f.hint }}</span>
+                <span class="block text-[0.75rem] text-garden-dim">{{ f.hint }}</span>
               </button>
             </div>
           </div>
         </div>
       </div>
     </div>
-    <p v-if="exportMsg" role="status" class="text-[0.6875rem] font-semibold" :class="exportOk ? 'text-garden-dim' : 'text-garden-warn'">{{ exportMsg }}</p>
+    <p v-if="exportMsg" role="status" class="text-[0.75rem] font-semibold" :class="exportOk ? 'text-garden-dim' : 'text-garden-warn'">{{ exportMsg }}</p>
 
     <section v-show="tab === 'sensors'">
       <ReportsSensorAverages ref="sensorsRef" />
@@ -63,7 +63,7 @@
     <!-- Mounted the first time the tab opens, and only with a unit: the fruit listeners need a systemId -->
     <section v-show="tab === 'detections'">
       <ReportsDetections v-if="visitedDetections && systemId" ref="detectionsRef" />
-      <div v-else-if="visitedDetections" class="rounded-2xl border border-garden-border bg-garden-surface p-10 text-center text-sm font-bold text-garden-text">
+      <div v-else-if="visitedDetections" role="status" class="rounded-2xl border border-garden-border bg-garden-surface p-10 text-center text-sm font-bold text-garden-text">
         Not joined to a unit yet.
       </div>
     </section>

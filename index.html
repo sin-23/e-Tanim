@@ -6,8 +6,18 @@
   <title>e-Tanim — Sensor Dashboard</title>
   <meta name="description" content="AI-Assisted Pest Mitigation Crop Management — Real-time sensor monitoring dashboard." />
 
+  <!-- Apply the saved (or OS) theme before first paint, so light-theme users do not see a dark flash.
+       Same rule as useDarkMode.js (key etanim-dark-mode). -->
+  <script>
+    try {
+      var s = localStorage.getItem('etanim-dark-mode');
+      var d = s === 'true' ? true : s === 'false' ? false : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.classList.toggle('dark', d);
+    } catch (e) {}
+  </script>
+
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="/icon.png" />
+  <link rel="icon" type="image/png" href="/icon.png" />
 
   <!-- Google Fonts: Nunito (body/display) + DM Mono (data) — matches Figma design -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />

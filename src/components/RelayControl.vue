@@ -3,15 +3,15 @@
   <div v-if="readonly" class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm overflow-hidden">
     <div class="p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <span class="text-[0.625rem] font-medium uppercase tracking-widest text-garden-dim">Relay Status</span>
+        <span class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Relay Status</span>
         <span
-          class="px-2.5 py-1 rounded-full text-[0.625rem] font-semibold border"
+          class="px-2.5 py-1 rounded-full text-[0.75rem] font-semibold border"
           :class="relayOn
             ? 'bg-garden-good/15 text-garden-good border-garden-good/40'
             : 'bg-garden-base text-garden-dim border-garden-border'"
         >{{ relayOn ? 'RUNNING' : 'OFF' }}</span>
       </div>
-      <p class="text-[0.6875rem] text-garden-dim leading-snug">
+      <p class="text-[0.75rem] text-garden-dim leading-snug">
         {{ relayOn
           ? 'The relay is currently active. Watering in progress.'
           : 'Relay is off. Awaiting next watering cycle.' }}
@@ -57,7 +57,7 @@
       <div v-if="relayOn" class="flex-1 flex flex-col gap-4">
         <!-- Countdown -->
         <div v-if="countdown > 0" class="my-auto flex flex-col items-center justify-center min-h-[4.75rem] py-2 rounded-xl border" :class="variant.countdownBox">
-          <div class="text-[0.625rem] font-bold tracking-widest uppercase mb-1" :class="variant.countdownLabel">
+          <div class="text-[0.75rem] font-bold tracking-widest uppercase mb-1" :class="variant.countdownLabel">
             Auto-Off In
           </div>
           <div class="text-3xl leading-9 font-extrabold font-mono tracking-tight" :class="variant.countdownText">
@@ -80,7 +80,7 @@
       <div v-else class="flex-1 flex flex-col gap-4">
         <!-- Duration inputs (my-auto: extra card height is split evenly above/below) -->
         <div class="my-auto min-h-[4.75rem]">
-          <div class="text-[0.625rem] font-bold tracking-widest uppercase text-garden-dim mb-2">Duration</div>
+          <div class="text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-2">Duration</div>
           <div class="flex items-center gap-2">
             <div class="flex items-center gap-1.5 flex-1">
               <input
@@ -104,7 +104,7 @@
               <span class="text-xs font-bold text-garden-dim flex-shrink-0">SEC</span>
             </div>
           </div>
-          <span v-if="durationError" class="block text-[0.6875rem] text-garden-danger mt-1.5">{{ durationError }}</span>
+          <span v-if="durationError" class="block text-[0.75rem] text-garden-danger mt-1.5">{{ durationError }}</span>
         </div>
 
         <!-- Turn ON button -->
@@ -125,6 +125,7 @@
       :open="showWarningModal"
       title="⚠️ Unfavorable Conditions"
       width-class="max-w-xs"
+      :close-on-backdrop="false"
       border-class="border-garden-danger/40"
       @close="closeWarning"
     >
@@ -142,7 +143,7 @@
           </div>
           <div class="flex gap-2.5 px-5 pb-5">
             <button class="flex-1 py-2.5 rounded-xl border border-garden-border bg-garden-surface text-garden-text font-medium text-sm hover:opacity-80 transition" @click="closeWarning">Cancel</button>
-            <button class="flex-1 py-2.5 rounded-xl bg-[#dc2626] text-white font-semibold text-sm hover:bg-[#b91c1c] transition" @click="proceedOverride">Proceed</button>
+            <button class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition" @click="proceedOverride">Proceed</button>
           </div>
     </BaseModal>
 
@@ -161,7 +162,7 @@
                  but never stops a running session. -->
             <template v-if="thresholdCfg?.kind === 'irrigation'">
               <div class="space-y-3">
-                <h4 class="text-[0.6875rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — Soil Moisture Breakpoints (% FC)</h4>
+                <h4 class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — Soil Moisture Breakpoints (% FC)</h4>
                 <div class="space-y-1.5">
                   <label class="text-xs font-semibold text-garden-text block">Normal start — waters when moisture is at or below this AND VPD gate is met</label>
                   <input v-model.number="editThresholds.smNormal" type="number" min="0" max="100"
@@ -180,7 +181,7 @@
               </div>
 
               <div class="space-y-3">
-                <h4 class="text-[0.6875rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — VPD Gate</h4>
+                <h4 class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — VPD Gate</h4>
                 <div class="space-y-1.5">
                   <label class="text-xs font-semibold text-garden-text block">VPD gate (kPa) — a Normal start also needs VPD at or above this</label>
                   <input v-model.number="editThresholds.vpdGate" type="number" min="0" max="5" step="0.1"
@@ -196,7 +197,7 @@
             <!-- Misting: temperature & humidity thresholds -->
             <template v-else-if="thresholdCfg?.kind === 'misting'">
               <div class="space-y-3">
-                <h4 class="text-[0.6875rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — Misting</h4>
+                <h4 class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — Misting</h4>
                 <div class="space-y-1.5">
                   <label class="text-xs font-semibold text-garden-text block">Temp ON ({{ unitLabel }}) — misting starts above this</label>
                   <input v-model.number="tempOnDisplay" type="number" step="0.5"
@@ -268,10 +269,10 @@ const IRRIGATION_LOOK = {
   focus: 'focus:border-garden-primary focus:ring-garden-primary/20',
 }
 const VARIANTS = {
-  1: { ...IRRIGATION_LOOK, accent: '#2d7a4f', emoji: '🍅🍆', heading: 'Lowland Zone' },
-  2: { ...IRRIGATION_LOOK, accent: '#2d7a4f', emoji: '🫑',   heading: 'Highland Zone' },
+  1: { ...IRRIGATION_LOOK, accent: 'rgb(var(--garden-primary))', emoji: '🍅🍆', heading: 'Lowland Zone' },
+  2: { ...IRRIGATION_LOOK, accent: 'rgb(var(--garden-primary))', emoji: '🫑',   heading: 'Highland Zone' },
   3: {
-    kind: 'fert', pad: 'p-4', accent: '#2d7a4f',
+    kind: 'fert', pad: 'p-4', accent: 'rgb(var(--garden-primary))',
     heading: 'Pump Override Controls', subtitle: 'Manual relay control',
     onLabel: '▶ Turn Relay ON', offLabel: 'Turn Relay OFF',
     countdownBox: 'bg-garden-good/10 border-garden-good/40',
@@ -280,7 +281,7 @@ const VARIANTS = {
     focus: 'focus:border-garden-primary focus:ring-garden-primary/20',
   },
   4: {
-    kind: 'mist', pad: 'p-4', accent: '#2d7a4f',
+    kind: 'mist', pad: 'p-4', accent: 'rgb(var(--garden-primary))',
     heading: 'Pump Override Controls', gearTitle: 'Adjust misting thresholds',
     onLabel: '▶ Start Misting', offLabel: 'Stop Misting',
     countdownBox: 'bg-garden-good/10 border-garden-good/40',

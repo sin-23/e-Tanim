@@ -1,7 +1,7 @@
 <template>
   <span
     class="px-2 py-0.5 rounded-full border"
-    :class="[toneOf(tone).pill, size === 'sm' ? 'text-[0.5625rem] font-bold' : 'text-[0.625rem] font-semibold']"
+    :class="[toneOf(tone).pill, size === 'sm' ? 'text-[0.75rem] font-bold' : 'text-[0.75rem] font-semibold']"
   ><slot /></span>
 </template>
 

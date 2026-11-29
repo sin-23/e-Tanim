@@ -34,7 +34,7 @@
 
         <div v-if="!scanner.isScanning.value" class="absolute inset-0 flex items-center justify-center bg-garden-void/80">
           <button
-            class="px-4 py-2 rounded-xl bg-garden-primary text-white text-sm font-semibold hover:bg-[#246040] transition-colors"
+            class="px-4 py-2 rounded-xl bg-garden-primary text-white text-sm font-semibold hover:bg-garden-primary-hover transition-colors"
             @click="beginScan"
           >
             Start Camera
@@ -42,7 +42,7 @@
         </div>
 
         <div v-else-if="!scanner.box.value" class="absolute bottom-3 left-0 right-0 flex justify-center">
-          <span class="text-[0.625rem] font-semibold px-2.5 py-1 rounded-full bg-garden-void/70 text-white flex items-center gap-1.5">
+          <span class="text-[0.75rem] font-semibold px-2.5 py-1 rounded-full bg-garden-void/70 text-white flex items-center gap-1.5">
             <svg class="animate-spin" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M21 12a9 9 0 1 1-6.219-8.56" />
             </svg>
@@ -72,17 +72,17 @@
         placeholder="e.g. ET-7F3K2Q"
         maxlength="16"
         class="w-full px-4 py-3 rounded-xl border border-garden-border bg-garden-base text-sm font-semibold
-               text-garden-text placeholder:text-garden-dim/50 focus:outline-none focus:border-garden-primary
-               focus:ring-2 focus:ring-[#2d7a4f]/15 transition-all uppercase tracking-wider"
+               text-garden-text placeholder:text-garden-dim focus:outline-none focus:border-garden-primary
+               focus:ring-2 focus:ring-garden-primary/30 transition-all uppercase tracking-wider"
         @keydown.enter="submitManual"
       />
-      <p class="mt-1.5 text-[0.6875rem] text-garden-dim">
+      <p class="mt-1.5 text-[0.75rem] text-garden-dim">
         Printed on the label next to the QR code on your e-Tanim enclosure.
       </p>
 
       <button
         class="w-full mt-4 py-2.5 rounded-xl bg-garden-primary text-white font-medium text-sm
-               hover:bg-[#246040] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+               hover:bg-garden-primary-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         :disabled="!manualCode || checking"
         @click="submitManual"
       >
@@ -101,7 +101,7 @@
       {{ gateError }}
     </p>
 
-    <p class="text-center text-[0.6875rem] text-garden-dim mt-6">
+    <p class="text-center text-[0.75rem] text-garden-dim mt-6">
       Already have an account?
       <router-link to="/login" class="font-semibold text-garden-primary hover:underline">Sign in</router-link>
     </p>

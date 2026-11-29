@@ -12,7 +12,7 @@
           v-for="f in FILTER_TYPES"
           :key="f.id"
           @click="filter = f.id; page = 1"
-          class="px-3 py-1 rounded-full text-xs font-bold transition-colors"
+          class="touch-44 px-3 py-1 rounded-full text-xs font-bold transition-colors"
           :class="filter === f.id
             ? 'bg-garden-primary text-white'
             : 'bg-garden-base text-garden-dim hover:bg-garden-border'"
@@ -22,7 +22,7 @@
 
         <!-- Count + reset, pushed to the right end of the filter row -->
         <div v-if="!embedded" class="flex items-center gap-2 ml-auto">
-          <span class="text-[0.625rem] text-garden-dim font-semibold whitespace-nowrap">
+          <span class="text-[0.75rem] text-garden-dim font-semibold whitespace-nowrap">
             {{ filtered.length }} event{{ filtered.length !== 1 ? 's' : '' }}
           </span>
           <button
@@ -58,7 +58,7 @@
         <div class="flex items-center gap-3 mb-3">
           <span class="text-xs font-extrabold text-garden-dim uppercase tracking-widest">{{ date }}</span>
           <div class="flex-1 h-px bg-garden-border" />
-          <span class="text-[0.625rem] font-semibold text-garden-dim bg-garden-base px-2 py-0.5 rounded-full">
+          <span class="text-[0.75rem] font-semibold text-garden-dim bg-garden-base px-2 py-0.5 rounded-full">
             {{ entries.length }} event{{ entries.length !== 1 ? 's' : '' }}
           </span>
         </div>
@@ -78,18 +78,18 @@
               <div class="min-w-0 flex-1">
                 <div class="text-sm text-garden-text leading-snug">{{ entry.message }}</div>
 
-                <div v-if="entry.by" class="text-[0.6875rem] text-garden-dim mt-1 font-medium">by {{ entry.by }}</div>
+                <div v-if="entry.by" class="text-[0.75rem] text-garden-dim mt-1 font-medium">by {{ entry.by }}</div>
 
                 <!-- One tag row: category, Manual/Auto, then the time pushed to the right -->
                 <div class="flex items-center gap-1.5 mt-2 flex-wrap">
                   <StatusBadge size="sm">{{ typeLabel(entry.eventType) }}</StatusBadge>
 
                   <span
-                    class="text-[0.5625rem] px-2 py-0.5 rounded-full"
+                    class="text-[0.75rem] px-2 py-0.5 rounded-full"
                     :class="entry.isManual ? MANUAL_TAG_CLS : AUTO_TAG_CLS"
                   >{{ entry.isManual ? '🖐️ Manual' : '⚙️ Auto' }}</span>
 
-                  <span class="text-[0.625rem] font-mono text-garden-dim ml-auto whitespace-nowrap">
+                  <span class="text-[0.75rem] font-mono text-garden-dim ml-auto whitespace-nowrap">
                     {{ formatLogTime(entry.timestamp) }}
                   </span>
                 </div>

@@ -8,7 +8,7 @@
         </div>
         <span
           v-if="scheduleActive !== null"
-          class="flex items-center gap-1.5 text-[0.625rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full flex-shrink-0"
+          class="flex items-center gap-1.5 text-[0.75rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full flex-shrink-0"
           :class="scheduleActive ? 'bg-garden-good/15 text-garden-good' : 'bg-garden-base text-garden-dim'"
         >
           <span class="w-1.5 h-1.5 rounded-full" :class="scheduleActive ? 'bg-garden-good animate-pulse' : 'bg-garden-dim'" />
@@ -18,7 +18,7 @@
 
       <!-- Time window -->
       <div>
-        <div class="text-[0.625rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">Time Window</div>
+        <div class="text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">Time Window</div>
         <div v-if="scheduleLoaded" class="flex items-center gap-2">
           <input
             v-model="startTime" type="time" :disabled="readonly"
@@ -39,12 +39,12 @@
           <span class="text-garden-dim text-sm flex-shrink-0">to</span>
           <div class="flex-1 h-[2.25rem] rounded-xl border border-garden-border bg-garden-void animate-pulse" />
         </div>
-        <p v-if="scheduleLoaded && crossesMidnight" class="text-[0.6875rem] text-garden-dim mt-1.5">ⓘ Window crosses midnight.</p>
+        <p v-if="scheduleLoaded && crossesMidnight" class="text-[0.75rem] text-garden-dim mt-1.5">ⓘ Window crosses midnight.</p>
       </div>
 
       <!-- Days (alarm-style toggle) -->
       <div>
-        <div class="text-[0.625rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">Repeat On</div>
+        <div class="text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">Repeat On</div>
         <div v-if="scheduleLoaded" class="flex flex-wrap gap-1.5">
           <button
             v-for="d in dayList" :key="d.key"
@@ -60,7 +60,7 @@
         <div v-else class="flex flex-wrap gap-1.5">
           <div v-for="i in 7" :key="i" class="w-8 h-8 rounded-full border border-garden-border bg-garden-void animate-pulse" />
         </div>
-        <span v-if="daysError" class="block text-[0.6875rem] text-garden-danger mt-1.5">{{ daysError }}</span>
+        <span v-if="daysError" class="block text-[0.75rem] text-garden-danger mt-1.5">{{ daysError }}</span>
       </div>
 
       <button
@@ -71,7 +71,7 @@
         @click="saveSchedule"
       >{{ scheduleSaving ? 'Saving…' : 'Save Schedule' }}</button>
 
-      <p v-else class="text-[0.6875rem] text-garden-dim text-center leading-snug">
+      <p v-else class="text-[0.75rem] text-garden-dim text-center leading-snug">
         Read-only view. Editing is disabled.
       </p>
     </div>

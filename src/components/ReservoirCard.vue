@@ -10,7 +10,7 @@
           <span class="text-lg">{{ r.emoji }}</span>
           <div class="min-w-0">
             <div class="text-xs font-semibold text-garden-text truncate">{{ r.label }}</div>
-            <div class="text-[0.5625rem] text-garden-dim">{{ r.subtitle }}</div>
+            <div class="text-[0.75rem] text-garden-dim">{{ r.subtitle }}</div>
           </div>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
@@ -33,8 +33,8 @@
         <div class="absolute top-0 bottom-0 w-px bg-garden-text/30" :style="{ left: `${r.lowPct}%` }" />
       </div>
 
-      <p v-if="r.error" class="mt-2 text-[0.6875rem] text-garden-dim">{{ r.error }}</p>
-      <p v-else-if="r.low" class="mt-2 text-[0.6875rem] font-semibold" :style="{ color: COLORS.danger }">
+      <p v-if="r.error" class="mt-2 text-[0.75rem] text-garden-dim">{{ r.error }}</p>
+      <p v-else-if="r.low" class="mt-2 text-[0.75rem] font-semibold" :style="{ color: COLORS.danger }">
         Low level. Refill soon — pumps on this tank may be interlocked.
       </p>
     </div>
@@ -51,7 +51,7 @@
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <span class="text-[0.6875rem] font-semibold truncate">Alert at ≤ {{ r.lowPct }}%</span>
+          <span class="text-[0.75rem] font-semibold truncate">Alert at ≤ {{ r.lowPct }}%</span>
         </button>
         <StatusBadge class="flex-shrink-0" :tone="badgeTone(r)">{{ badgeText(r) }}</StatusBadge>
       </div>
@@ -91,8 +91,8 @@
             <div class="absolute top-0 bottom-0 w-px bg-garden-text/30" :style="{ left: `${r.lowPct}%` }" />
           </div>
         </div>
-        <div class="mt-3 flex items-center justify-between text-[0.625rem] pt-3 border-t border-garden-border">
-          <p class="text-[0.6875rem]" :style="r.low ? { color: COLORS.danger, fontWeight: 600 } : {}" :class="!r.low ? 'text-garden-dim' : ''">
+        <div class="mt-3 flex items-center justify-between text-[0.75rem] pt-3 border-t border-garden-border">
+          <p class="text-[0.75rem]" :style="r.low ? { color: COLORS.danger, fontWeight: 600 } : {}" :class="!r.low ? 'text-garden-dim' : ''">
             <template v-if="r.error">{{ r.error }}</template>
             <template v-else-if="r.low">Low level. Refill soon — pumps on this tank may be interlocked.</template>
             <template v-else>Reservoir levels sufficient for continued use.</template>
@@ -120,10 +120,10 @@
               class="w-full px-3 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text bg-garden-void focus:outline-none focus:border-garden-primary"
               @keyup.enter="save"
             />
-            <p class="text-[0.6875rem] text-garden-dim leading-snug">
+            <p class="text-[0.75rem] text-garden-dim leading-snug">
               Allowed range {{ RESERVOIR_LOW_MIN }}–{{ RESERVOIR_LOW_MAX }}%. Default is {{ RESERVOIR_LOW_PCT }}%.
             </p>
-            <p v-if="saveError" class="text-[0.6875rem] font-semibold" :style="{ color: COLORS.danger }">{{ saveError }}</p>
+            <p v-if="saveError" class="text-[0.75rem] font-semibold" :style="{ color: COLORS.danger }">{{ saveError }}</p>
           </div>
 
           <div class="flex gap-2 px-5 pb-5">

@@ -28,6 +28,10 @@ export default {
           dim:      'rgb(var(--garden-dim) / <alpha-value>)',
 
           primary:  'rgb(var(--garden-primary) / <alpha-value>)',
+          'primary-hover': 'rgb(var(--garden-primary-hover) / <alpha-value>)',
+          'primary-press': 'rgb(var(--garden-primary-press) / <alpha-value>)',
+          'primary-text':  'rgb(var(--garden-primary-text) / <alpha-value>)',
+          sidebar:  'rgb(var(--garden-sidebar) / <alpha-value>)',
           live:     'rgb(var(--garden-live) / <alpha-value>)',
           sky:      'rgb(var(--garden-sky) / <alpha-value>)',
           earth:    'rgb(var(--garden-earth) / <alpha-value>)',
@@ -38,6 +42,18 @@ export default {
           warn:     'rgb(var(--garden-warn) / <alpha-value>)',
           danger:   'rgb(var(--garden-danger) / <alpha-value>)',
           good:     'rgb(var(--garden-good) / <alpha-value>)',
+          info:     'rgb(var(--garden-info) / <alpha-value>)',
+
+          // Text colors for status pills (see statusTone.js)
+          'good-ink':   'rgb(var(--garden-good-ink) / <alpha-value>)',
+          'warn-ink':   'rgb(var(--garden-warn-ink) / <alpha-value>)',
+          'danger-ink': 'rgb(var(--garden-danger-ink) / <alpha-value>)',
+          'info-ink':   'rgb(var(--garden-info-ink) / <alpha-value>)',
+
+          // Flat pastel backgrounds for sensor boxes
+          'tint-good': 'rgb(var(--garden-tint-good) / <alpha-value>)',
+          'tint-warn': 'rgb(var(--garden-tint-warn) / <alpha-value>)',
+          'tint-sky':  'rgb(var(--garden-tint-sky) / <alpha-value>)',
         }
       },
       borderRadius: {

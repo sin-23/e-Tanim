@@ -2,13 +2,14 @@
   <!-- Mobile overlay -->
   <div
     v-if="mobileOpen"
+    aria-hidden="true"
     class="fixed inset-0 z-20 bg-black/40 lg:hidden"
     @click="$emit('close')"
   />
 
   <!-- Sidebar -->
   <aside
-    class="fixed top-0 left-0 z-30 h-full w-64 flex flex-col bg-[#1a2e22] text-white
+    class="fixed top-0 left-0 z-30 h-full w-64 flex flex-col bg-garden-sidebar text-white
            sidebar-transition lg:relative lg:translate-x-0 lg:z-auto lg:flex-shrink-0"
     :class="mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
   >
@@ -23,28 +24,32 @@
         </div>
         <div>
           <div class="text-lg font-extrabold tracking-tight leading-none">e-Tanim</div>
-          <div class="text-[0.625rem] text-white/50 font-medium tracking-widest uppercase mt-0.5">
+          <div class="text-[0.75rem] text-white/50 font-medium tracking-widest uppercase mt-0.5">
             Smart Garden AI
           </div>
         </div>
       </div>
       <button
+        ref="closeBtn"
+        type="button"
+        aria-label="Close menu"
         class="lg:hidden p-1 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
         @click="$emit('close')"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
       </button>
     </div>
 
     <!-- Nav -->
-    <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+    <nav aria-label="Main" class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
       <router-link
         v-for="item in navItems"
         :key="item.id"
         :to="item.to"
-        class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 text-left"
+        :aria-current="isActive(item.id) ? 'page' : undefined"
+        class="w-full min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 text-left"
         :class="isActive(item.id)
           ? 'bg-garden-primary text-white shadow-sm'
           : 'text-white/60 hover:text-white hover:bg-white/8'"
@@ -54,27 +59,30 @@
         {{ item.label }}
       </router-link>
 
-      <!-- Upcoming pages — not built yet, shown for design parity, disabled -->
-      <div
-        v-for="item in comingSoonItems"
-        :key="item.id"
-        class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-left text-white/25 cursor-not-allowed"
-        title="Coming soon"
-      >
-        <span class="text-white/25" v-html="item.icon"></span>
-        {{ item.label }}
-      </div>
     </nav>
   </aside>
 </template>
 
 <script setup>
+import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 
-defineProps({
+const props = defineProps({
   mobileOpen: { type: Boolean, default: false },
 })
-defineEmits(['close'])
+const emit = defineEmits(['close'])
+
+// Mobile drawer: Escape closes it, and focus moves to its close button
+// when it opens (it is a plain slide-in panel on desktop, so nothing there).
+const closeBtn = ref(null)
+function onKey(e) { if (e.key === 'Escape' && props.mobileOpen) emit('close') }
+onMounted(() => document.addEventListener('keydown', onKey))
+onUnmounted(() => document.removeEventListener('keydown', onKey))
+watch(() => props.mobileOpen, async (o) => {
+  if (!o) return
+  await nextTick()
+  closeBtn.value?.focus()
+})
 
 const route = useRoute()
 function isActive(id) {
@@ -95,13 +103,10 @@ const ICON = {
 const navItems = [
   { id: 'dashboard', to: '/dashboard', label: 'Dashboard', icon: ICON.home },
   { id: 'crop-monitor', to: '/crop-monitor', label: 'Crop Monitor', icon: ICON.leaf },
-  { id: 'irrigation', to: '/irrigation', label: 'Irrigation, Fertilization & Misting', icon: ICON.droplet },
+  { id: 'irrigation', to: '/irrigation', label: 'Water & Fertilizer', icon: ICON.droplet },
   { id: 'reservoir', to: '/reservoir', label: 'Reservoir Levels', icon: ICON.database },
   { id: 'activity-log', to: '/activity-log', label: 'Activity Log', icon: ICON.activity },
   { id: 'reports', to: '/reports', label: 'Reports', icon: ICON.reports },
   { id: 'settings', to: '/settings', label: 'Settings', icon: ICON.settings },
 ]
-
-// All design pages are now built — nothing left disabled.
-const comingSoonItems = []
 </script>

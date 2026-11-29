@@ -1,15 +1,15 @@
 <template>
-  <div class="rounded-xl p-2.5" :class="bgClass">
-    <div class="text-[0.5rem] font-bold uppercase tracking-widest text-garden-dim mb-1 truncate">
+  <div class="rounded-xl px-1.5 py-2.5" :class="bgClass">
+    <div class="text-[0.75rem] font-semibold uppercase tracking-tight text-garden-dim mb-1 truncate">
       {{ label }}
     </div>
     <div class="flex items-baseline gap-1 flex-wrap">
       <span class="text-base font-extrabold font-mono leading-none" :class="valueClass">{{ displayValue }}</span>
-      <span v-if="unit" class="text-[0.5625rem] font-medium text-garden-dim leading-none">{{ unit }}</span>
+      <span v-if="unit" class="text-[0.75rem] font-medium text-garden-dim leading-none">{{ unit }}</span>
     </div>
     <div
       v-if="showPill"
-      class="inline-flex mt-1 text-[0.5rem] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap"
+      class="inline-flex mt-1 text-[0.75rem] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap"
       :class="pillClass"
     >{{ pillText }}</div>
   </div>
@@ -37,12 +37,11 @@ const displayValue = computed(() =>
   props.value === null ? '—' : String(props.value)
 )
 
-// Explicit pastel tints in light mode (10% theme-token opacity reads as
-// flat gray, not a real tint) with a theme-token fallback in dark mode.
+// Pastel tints come from the --garden-tint-* tokens (one value per theme).
 const VARIANT_MAP = {
-  good:    { bg: 'bg-[#eafaf1] dark:bg-garden-good/15',    text: 'text-garden-good' },
-  warn:    { bg: 'bg-[#fff6e6] dark:bg-garden-warn/15',    text: 'text-garden-warn' },
-  sky:     { bg: 'bg-[#eef7ff] dark:bg-garden-sky/15',     text: 'text-garden-sky' },
+  good:    { bg: 'bg-garden-tint-good',    text: 'text-garden-good' },
+  warn:    { bg: 'bg-garden-tint-warn',    text: 'text-garden-warn' },
+  sky:     { bg: 'bg-garden-tint-sky',     text: 'text-garden-sky' },
   primary: { bg: 'bg-garden-void',                         text: 'text-garden-primary' },
 }
 

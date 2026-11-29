@@ -131,12 +131,12 @@
             </h2>
             <span
               v-if="unreadAlertCount > 0"
-              class="w-5 h-5 rounded-full bg-garden-danger text-white text-[0.5625rem] font-bold flex items-center justify-center"
+              class="w-5 h-5 rounded-full bg-garden-danger text-white text-[0.75rem] font-bold flex items-center justify-center"
             >{{ unreadAlertCount }}</span>
           </div>
           <button
             v-if="unreadAlertCount > 0"
-            class="text-[0.625rem] font-semibold text-garden-primary hover:underline"
+            class="text-[0.75rem] font-semibold text-garden-primary hover:underline"
             @click="markAllAlertsRead"
           >Mark all read</button>
         </div>

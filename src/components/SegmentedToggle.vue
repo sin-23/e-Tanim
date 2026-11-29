@@ -5,7 +5,7 @@
       :key="o.id"
       type="button"
       :aria-pressed="modelValue === o.id"
-      class="px-4 py-2 rounded-lg text-xs font-bold transition-colors"
+      class="touch-44 px-4 py-2 rounded-lg text-xs font-bold transition-colors"
       :class="modelValue === o.id
         ? 'bg-garden-surface text-garden-primary shadow-sm'
         : 'text-garden-dim hover:text-garden-text'"

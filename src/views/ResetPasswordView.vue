@@ -3,8 +3,7 @@
 
     <!-- ── Left panel: branding (identical to LoginView/RegisterView) ── -->
     <div
-      class="hidden lg:flex lg:w-[52%] flex-col relative overflow-hidden"
-      style="background-color: #1a2e22"
+      class="hidden lg:flex lg:w-[52%] flex-col relative overflow-hidden bg-garden-sidebar"
     >
       <div
         class="absolute inset-0 opacity-20"
@@ -12,28 +11,28 @@
       />
       <div
         class="absolute top-[-120px] left-[-80px] w-[480px] h-[480px] rounded-full opacity-30"
-        style="background: radial-gradient(circle, #2d7a4f 0%, transparent 70%)"
+        style="background: radial-gradient(circle, rgb(var(--garden-primary)) 0%, transparent 70%)"
       />
       <div
         class="absolute bottom-[-100px] right-[-60px] w-[360px] h-[360px] rounded-full opacity-20"
-        style="background: radial-gradient(circle, #3b9dd2 0%, transparent 70%)"
+        style="background: radial-gradient(circle, rgb(var(--garden-sky)) 0%, transparent 70%)"
       />
 
       <div class="relative z-10 flex flex-col h-full p-12">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-garden-primary flex items-center justify-center">
-            <span class="text-lg">🌱</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
           </div>
           <div>
             <div class="text-xl font-bold text-white tracking-tight">e-Tanim</div>
-            <div class="text-[0.625rem] font-semibold tracking-widest uppercase text-white/40">AI · IoT · Crop Management</div>
+            <div class="text-[0.75rem] font-semibold tracking-widest uppercase text-white/40">AI · IoT · Crop Management</div>
           </div>
         </div>
 
         <div class="flex-1 flex flex-col justify-center max-w-sm">
           <h1 class="text-4xl font-bold text-white leading-tight mb-4">
             AI-Assisted Integrated<br />
-            <span style="color: #4ade80">Crop Management System</span>
+            <span class="text-green-400">Crop Management System</span>
           </h1>
           <p class="text-sm text-white/50 font-medium leading-relaxed mb-8">
             Monitor sensor readings, automate irrigation, fertilization, and misting, and get AI-powered harvest detection, all from one dashboard.
@@ -48,11 +47,11 @@
       <!-- Mobile logo -->
       <div class="lg:hidden flex items-center gap-3 mb-8">
         <div class="w-10 h-10 rounded-xl bg-garden-primary flex items-center justify-center">
-          <span class="text-lg">🌱</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
         </div>
         <div>
           <div class="text-xl font-bold text-garden-text">e-Tanim</div>
-          <div class="text-[0.625rem] font-semibold tracking-widest uppercase text-garden-dim">AI · IoT · Crop Management</div>
+          <div class="text-[0.75rem] font-semibold tracking-widest uppercase text-garden-dim">AI · IoT · Crop Management</div>
         </div>
       </div>
 
@@ -116,7 +115,7 @@
         <div class="space-y-3">
           <!-- New password -->
           <div>
-            <label class="block text-xs font-medium text-garden-text mb-1.5">New Password</label>
+            <label for="new-pw" class="block text-xs font-medium text-garden-text mb-1.5">New Password</label>
             <div class="relative">
               <input
                 v-model="password"
@@ -124,9 +123,12 @@
                 autocomplete="new-password"
                 placeholder="At least 8 characters"
                 class="w-full px-4 py-3 pr-14 rounded-xl border bg-garden-surface text-sm font-semibold
-                       text-garden-text placeholder:text-garden-dim/50 focus:outline-none
+                       text-garden-text placeholder:text-garden-dim focus:outline-none
                        focus:ring-2 transition-all"
                 :class="fieldBorderClass(passwordTouched, passwordError)"
+                id="new-pw"
+                :aria-invalid="passwordTouched && !!passwordError"
+                :aria-describedby="passwordTouched && passwordError ? 'new-pw-error' : undefined"
                 @blur="passwordTouched = true"
                 @keydown.enter="handleSubmit"
               />
@@ -134,7 +136,8 @@
                 class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium
                        text-garden-dim hover:text-garden-text transition-colors"
                 type="button"
-                tabindex="-1"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-pressed="showPassword"
                 @click="showPassword = !showPassword"
               >
                 {{ showPassword ? 'hide' : 'show' }}
@@ -150,38 +153,41 @@
                 :style="{ background: (password && n <= passwordStrength) ? STRENGTH_COLORS[passwordStrength] : 'rgb(var(--garden-border))' }"
               />
             </div>
-            <p v-if="password" class="mt-1 text-[0.625rem] font-mono" :style="{ color: STRENGTH_COLORS[passwordStrength] }">
+            <p v-if="password" class="mt-1 text-[0.75rem] font-mono" :style="{ color: STRENGTH_COLORS[passwordStrength] }">
               {{ strengthLabel }}
             </p>
 
-            <p v-if="passwordTouched && passwordError" class="mt-1 text-xs text-garden-danger">
+            <p v-if="passwordTouched && passwordError" id="new-pw-error" class="mt-1 text-xs text-garden-danger">
               {{ passwordError }}
             </p>
           </div>
 
           <!-- Confirm password -->
           <div>
-            <label class="block text-xs font-medium text-garden-text mb-1.5">Confirm New Password</label>
+            <label for="confirm-pw" class="block text-xs font-medium text-garden-text mb-1.5">Confirm New Password</label>
             <input
               v-model="confirmPassword"
               :type="showPassword ? 'text' : 'password'"
               autocomplete="new-password"
               placeholder="Re-enter password"
               class="w-full px-4 py-3 rounded-xl border bg-garden-surface text-sm font-semibold
-                     text-garden-text placeholder:text-garden-dim/50 focus:outline-none
+                     text-garden-text placeholder:text-garden-dim focus:outline-none
                      focus:ring-2 transition-all"
               :class="fieldBorderClass(confirmTouched, confirmError)"
+                id="confirm-pw"
+                :aria-invalid="confirmTouched && !!confirmError"
+                :aria-describedby="confirmTouched && confirmError ? 'confirm-pw-error' : undefined"
               @blur="confirmTouched = true"
               @keydown.enter="handleSubmit"
             />
-            <p v-if="confirmTouched && confirmError" class="mt-1 text-xs text-garden-danger">
+            <p v-if="confirmTouched && confirmError" id="confirm-pw-error" class="mt-1 text-xs text-garden-danger">
               {{ confirmError }}
             </p>
           </div>
         </div>
 
         <!-- Server error -->
-        <p v-if="serverError" class="mt-3 text-xs text-garden-danger">{{ serverError }}</p>
+        <p v-if="serverError" role="alert" class="mt-3 text-xs text-garden-danger">{{ serverError }}</p>
 
         <!-- Submit -->
         <button
@@ -190,13 +196,13 @@
           :class="submitting
             ? 'bg-garden-base text-garden-dim opacity-70'
             : 'bg-garden-text text-garden-void'"
-          :disabled="submitting || !!passwordError || !!confirmError"
+          :disabled="submitting"
           @click="handleSubmit"
         >
           {{ submitting ? 'Updating…' : 'Update Password' }}
         </button>
 
-        <p class="text-center text-[0.6875rem] text-garden-dim mt-6">
+        <p class="text-center text-[0.75rem] text-garden-dim mt-6">
           <router-link to="/login" class="font-semibold text-garden-primary hover:underline">← Back to Sign In</router-link>
         </p>
       </div>
@@ -229,7 +235,7 @@ const serverError     = ref('')
 
 function fieldBorderClass(touched, error) {
   if (!touched)
-    return 'border-garden-border focus:border-garden-primary focus:ring-[#2d7a4f]/15'
+    return 'border-garden-border focus:border-garden-primary focus:ring-garden-primary/30'
   if (error)
     return 'border-garden-danger focus:border-garden-danger focus:ring-garden-danger/15'
   return 'border-garden-primary/50 focus:border-garden-primary focus:ring-garden-primary/15'
@@ -256,7 +262,7 @@ const passwordStrength = computed(() => {
   if (/[0-9]/.test(p) || /[^A-Za-z0-9]/.test(p)) score++
   return score
 })
-const STRENGTH_COLORS = ['', '#ef4444', '#f59e0b', '#f59e0b', '#2d7a4f']
+const STRENGTH_COLORS = ['', 'rgb(var(--garden-danger))', 'rgb(var(--garden-warn))', 'rgb(var(--garden-warn))', 'rgb(var(--garden-good))']
 const STRENGTH_LABELS = ['', 'Weak', 'Fair', 'Good', 'Strong']
 const strengthLabel   = computed(() => password.value ? STRENGTH_LABELS[passwordStrength.value] : '')
 

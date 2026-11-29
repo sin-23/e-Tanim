@@ -4,7 +4,7 @@
     <div class="rounded-2xl border border-garden-border bg-garden-surface p-4 flex flex-wrap items-end gap-4">
       <DateRangePicker v-model="range" />
       <div>
-        <div class="text-[0.625rem] font-bold text-garden-dim mb-1.5">Crop</div>
+        <div class="text-[0.75rem] font-bold text-garden-dim mb-1.5">Crop</div>
         <SegmentedToggle v-model="cropSel" :options="CROP_OPTIONS" aria-label="Crop shown" />
       </div>
     </div>
@@ -15,9 +15,9 @@
       <!-- Summary -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div v-for="c in summary" :key="c.label" class="rounded-2xl border border-garden-border bg-garden-surface p-4">
-          <div class="text-[0.625rem] font-bold uppercase tracking-wide text-garden-dim">{{ c.label }}</div>
+          <div class="text-[0.75rem] font-bold uppercase tracking-wide text-garden-dim">{{ c.label }}</div>
           <div class="mt-1 text-xl font-extrabold text-garden-text">{{ c.value }}</div>
-          <div class="mt-0.5 text-[0.6875rem] text-garden-dim">{{ c.note }}</div>
+          <div class="mt-0.5 text-[0.75rem] text-garden-dim">{{ c.note }}</div>
         </div>
       </div>
 
@@ -26,7 +26,7 @@
         <div class="text-sm font-bold text-garden-text">Fruit on the plant, per day
           <span class="text-garden-dim font-semibold">· {{ cropSel === 'all' ? 'all crops combined' : cropLabel }}</span>
         </div>
-        <div class="mt-2 mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.6875rem] font-semibold text-garden-dim">
+        <div class="mt-2 mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] font-semibold text-garden-dim">
           <span v-for="s in STAGES" :key="s" class="flex items-center gap-1.5 capitalize">
             <span class="inline-block h-0.5 w-3.5 rounded" :class="STAGE_SWATCH[s]" />{{ s }}
           </span>
@@ -37,7 +37,7 @@
         <div v-else class="flex h-[16rem] items-center justify-center rounded-xl border border-dashed border-garden-border text-xs text-garden-dim">
           No fruit on the plant in this range.
         </div>
-        <p class="mt-2 text-[0.6875rem] text-garden-dim">
+        <p class="mt-2 text-[0.75rem] text-garden-dim">
           Each line counts the fruit on the plant that day, by the stage it had that day. A fruit is on the plant from the day it
           was first seen through its harvest day. Days are in garden time (UTC+8).
         </p>
@@ -88,7 +88,7 @@
             </tbody>
           </table>
         </div>
-        <p class="mt-2 text-[0.6875rem] text-garden-dim">
+        <p class="mt-2 text-[0.75rem] text-garden-dim">
           First seen is counted on the day each fruit first appeared. Harvested is counted on the day the user marked it,
           or, for a fruit presumed harvested (unseen for 48 hours), on the day it was last seen.
         </p>
@@ -116,7 +116,7 @@
             </tbody>
           </table>
         </div>
-        <p class="mt-2 text-[0.6875rem] text-garden-dim">Taken from the ripe events of each fruit record. Times are in your time zone.</p>
+        <p class="mt-2 text-[0.75rem] text-garden-dim">Taken from the ripe events of each fruit record. Times are in your time zone.</p>
       </div>
 
       <!-- Fruit list -->
