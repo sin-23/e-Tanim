@@ -24,33 +24,56 @@ export const toCsv = (headers, rows) => rowsToCsv([headers, ...rows])
 /** Name: etanim_{systemId}_{from}_{to}_{name}.{ext} */
 export const exportName = (systemId, from, to, name, ext = 'csv') => `etanim_${systemId}_${from}_${to}_${name}.${ext}`
 
-/** Starts one download per file, spaced out so browsers are less likely to block them. */
-export async function downloadFiles(files) {
-  for (let i = 0; i < files.length; i++) {
-    const { name, text, blob: ready, type = 'text/csv' } = files[i]
-    // Text files get a byte-order mark first so Excel reads them as UTF-8; a ready blob (xlsx) is used as is.
-    const blob = ready ?? new Blob(['\uFEFF', text], { type: `${type};charset=utf-8` })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = name
-    document.body.appendChild(a); a.click(); a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 10000)
-    if (i < files.length - 1) await new Promise(r => setTimeout(r, 350))
-  }
+/**
+ * Starts the download of one file. Every export is one file (decided 29 Nov 2026), so there is no
+ * spacing between several downloads any more, and browsers have nothing to block.
+ * A text file gets a byte-order mark first so Excel reads it as UTF-8; a ready blob (xlsx, pdf) is used as is.
+ */
+export function downloadFile({ name, text, blob: ready, type = 'text/csv' }) {
+  const blob = ready ?? new Blob(['\uFEFF', text], { type: `${type};charset=utf-8` })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url; a.download = name
+  a.rel = 'noopener'; a.style.display = 'none'
+  document.body.appendChild(a); a.click(); a.remove()
+  // Keep the object URL alive long enough for slow disks and large files, then free the memory.
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
+
+const TZ_LINE = 'Time zone: garden time, Asia/Manila (UTC+8). Dates, periods and day groups use it.'
+const TIME_LINE = 'Time columns: an ISO text column in garden time (with the +08:00 offset) and an epoch milliseconds column.'
+const UTF8_LINE = 'Files are UTF-8 with a byte-order mark. Open in Excel, or import as UTF-8.'
+const tempLine = (u) => `Temperature unit: °${u} (the Settings unit when the file was made; stored data is in °C).`
+const rangeLine = ({ from, to, rangeLabel }) => `Date range: ${from} to ${to}${rangeLabel ? ` (${rangeLabel})` : ''}`
 
 export function notesLines({ tab, systemId, from, to, rangeLabel, tempUnit, extra = [] }) {
   return [
     `e-Tanim export: ${tab}`,
     `System: ${systemId}`,
-    `Date range: ${from} to ${to}${rangeLabel ? ` (${rangeLabel})` : ''}`,
-    'Time zone: garden time, Asia/Manila (UTC+8). Dates, periods and day groups use it.',
-    'Time columns: an ISO text column in garden time (with the +08:00 offset) and an epoch milliseconds column.',
-    tempUnit ? `Temperature unit: °${tempUnit} (the Settings unit when the file was made; stored data is in °C).` : null,
+    rangeLine({ from, to, rangeLabel }),
+    TZ_LINE,
+    TIME_LINE,
+    tempUnit ? tempLine(tempUnit) : null,
     ...extra,
     `Exported: ${isoGarden(Date.now())}`,
-    'Files are UTF-8 with a byte-order mark. Open in Excel, or import as UTF-8.',
+    UTF8_LINE,
   ].filter(Boolean)
+}
+
+/** One Notes block for the combined export (scope Everything): shared lines once, then each tab's own range and remarks. */
+export function combinedNotesLines(metas) {
+  const unit = metas.find(m => m.tempUnit)?.tempUnit
+  const lines = [
+    `e-Tanim export: ${metas.map(m => m.tab).join(' and ')}`,
+    `System: ${metas[0].systemId}`,
+    TZ_LINE,
+    TIME_LINE,
+    unit ? tempLine(unit) : null,
+    `Exported: ${isoGarden(Date.now())}`,
+    UTF8_LINE,
+  ].filter(Boolean)
+  for (const m of metas) lines.push('', m.tab, rangeLine(m), ...(m.extra || []))
+  return lines
 }
 export const notesText = (o) => notesLines(o).join('\r\n') + '\r\n'
 

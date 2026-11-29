@@ -1,6 +1,30 @@
 <template>
-  <div class="relative" :style="{ height }">
-    <canvas ref="canvas" role="img" :aria-label="ariaLabel" />
+  <div>
+    <div v-if="!legendOnly" class="relative" :style="{ height }">
+      <canvas ref="canvas" role="img" :aria-label="ariaLabel" />
+    </div>
+
+    <!-- Legend: real text, so it wraps and is read by screen readers. When several charts sit side by side and share
+         the same series, the parent shows one legend with legend-only and sets series-legend to false on the charts;
+         reference lines differ per chart, so they stay with their own chart. -->
+    <div v-if="showLegend" :class="legendOnly ? '' : 'mt-3'" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.75rem] font-semibold text-garden-dim">
+      <ul v-for="g in legendGroups" :key="g.name" class="flex flex-wrap items-center gap-x-4 gap-y-1" :aria-label="g.name">
+        <li v-for="it in g.items" :key="it.label" class="flex items-center gap-1.5" :class="legendOnly ? 'text-garden-text' : ''">
+          <svg class="h-3 w-5 shrink-0" viewBox="0 0 20 12" aria-hidden="true" :style="{ color: `rgb(var(--garden-${it.token}))` }">
+            <line v-if="it.dashed" x1="0" y1="6" x2="20" y2="6" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3" />
+            <template v-else>
+              <line x1="0" y1="6" x2="20" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle v-if="it.shape === 'circle'" cx="10" cy="6" r="3.4" fill="currentColor" />
+              <polygon v-else-if="it.shape === 'rectRot'" points="10,1.6 14.4,6 10,10.4 5.6,6" fill="currentColor" />
+              <polygon v-else-if="it.shape === 'triangle'" points="10,1.8 14.4,9.8 5.6,9.8" fill="currentColor" />
+              <rect v-else-if="it.shape === 'rect'" x="6.6" y="2.6" width="6.8" height="6.8" fill="currentColor" />
+              <path v-else d="M6.8 2.8 13.2 9.2M13.2 2.8 6.8 9.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </template>
+          </svg>
+          <span>{{ it.label }}</span>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>
 
@@ -8,7 +32,7 @@
 // A small Chart.js line chart. Only the parts used are registered, to keep the single-file build small.
 // datasets: [{ label, data: [number|null], color: 'garden-var name', dashed?, width?, points? }]
 // Colors are CSS variable names (for example 'primary') so the chart follows light and dark mode.
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import {
   Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend,
 } from 'chart.js'
@@ -26,6 +50,8 @@ const props = defineProps({
   ariaLabel: { type: String, default: 'Line chart' },
   counts:    { type: Boolean, default: false },   // whole-number counts: axis starts at 0, no fractions
   legend:    { type: Boolean, default: true },
+  seriesLegend: { type: Boolean, default: true }, // false when a parent shows one shared legend for the data series
+  legendOnly: { type: Boolean, default: false },  // draw only the legend (data series, and any reference lines given), no chart
   hoverPoints: { type: Boolean, default: false }, // dots appear only under the pointer
 })
 
@@ -38,31 +64,16 @@ const css = cssColor
 // difference (the legend shows the shape too).
 const MARKERS = ['circle', 'rectRot', 'triangle', 'rect', 'crossRot']
 
-// Names each dashed reference line at the right end of the chart, above the line.
-const refLabels = {
-  id: 'refLabels',
-  afterDatasetsDraw(c) {
-    const { ctx, chartArea } = c
-    c.data.datasets.forEach((ds, i) => {
-      if (!props.datasets[i]?.dashed) return
-      const meta = c.getDatasetMeta(i)
-      let el = null
-      for (let k = meta.data.length - 1; k >= 0; k--) { if (ds.data[k] != null) { el = meta.data[k]; break } }
-      if (!el) return
-      ctx.save()
-      ctx.beginPath(); ctx.rect(chartArea.left, chartArea.top, chartArea.width, chartArea.height); ctx.clip()
-      ctx.font = '600 12px Nunito, sans-serif'
-      ctx.textAlign = 'right'
-      ctx.textBaseline = 'bottom'
-      ctx.lineWidth = 3
-      ctx.strokeStyle = css('surface')   // halo so the text stays readable over lines
-      ctx.fillStyle = ds.borderColor
-      ctx.strokeText(ds.label, chartArea.right - 4, el.y - 3)
-      ctx.fillText(ds.label, chartArea.right - 4, el.y - 3)
-      ctx.restore()
-    })
-  },
-}
+// What the legend shows. It uses color token names, so the swatches follow light and dark mode through CSS.
+const shapeOf = (i) => MARKERS[props.datasets.slice(0, i).filter(x => !x.dashed).length % MARKERS.length]
+const series = computed(() => props.datasets.map((d, i) => ({ ...d, i })).filter(d => !d.dashed)
+  .map(d => ({ label: d.label, token: d.color, shape: shapeOf(d.i) })))
+const refs = computed(() => props.datasets.filter(d => d.dashed).map(d => ({ label: d.label, token: d.color, dashed: true })))
+const legendGroups = computed(() => [
+  ...(props.seriesLegend || props.legendOnly ? [{ name: 'Data series', items: series.value }] : []),
+  { name: 'Reference lines', items: refs.value },
+].filter(g => g.items.length))
+const showLegend = computed(() => (props.legend || props.legendOnly) && legendGroups.value.length > 0)
 
 function build() {
   if (!canvas.value) return
@@ -74,7 +85,7 @@ function build() {
     data: {
       labels: props.labels,
       datasets: props.datasets.map((d, i) => ({
-        pointStyle: MARKERS[props.datasets.slice(0, i).filter(x => !x.dashed).length % MARKERS.length],
+        pointStyle: shapeOf(i),
         label: d.label,
         data: d.data,
         borderColor: css(d.color),
@@ -91,14 +102,13 @@ function build() {
         spanGaps: false,
       })),
     },
-    plugins: [refLabels],
     options: {
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { display: props.legend, position: 'bottom', labels: { color: text, usePointStyle: true, boxWidth: 10, boxHeight: 10, font: { size: 12, weight: '600' } } },
+        legend: { display: false },   // the legend is the HTML list under the chart
         tooltip: {
           // Reference lines are dashed constant datasets; keep them out of the tooltip.
           filter: (item) => !props.datasets[item.datasetIndex]?.dashed,

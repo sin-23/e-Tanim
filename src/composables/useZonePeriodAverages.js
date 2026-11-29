@@ -11,6 +11,7 @@ import { firestore, db } from '@/firebase'
 import { systemId, sysPath } from '@/composables/useSystemId'
 import { validateAveragePayload, AVERAGE_PERIODS } from '@/security/validator'
 import { ZONE_META } from '@/composables/useSensorData'
+import { MISTING_DEFAULTS } from '@/composables/useMisting'
 
 // About 6 documents a day, so this covers roughly 11 months. Provisional.
 const MAX_DOCS = 2000
@@ -39,6 +40,8 @@ export function useZonePeriodAverages() {
   const state = ref('loading')  // 'loading' | 'ready' | 'empty' | 'error'
   const skipped = ref(0)        // documents ignored because they failed validation
   const truncated = ref(false)  // true when the document limit was reached
+  // Misting thresholds (highland only): config/misting. Defaults match useMisting.js.
+  const misting = ref({ ...MISTING_DEFAULTS })
   const thresholds = ref({
     lowland:  { ...ZONE_META[0].irrigation },
     highland: { ...ZONE_META[1].irrigation },
@@ -85,6 +88,13 @@ export function useZonePeriodAverages() {
 
   /** Saved thresholds for the reference lines. Falls back to the defaults. */
   async function loadThresholds() {
+    try {
+      const m = (await get(dbRef(db, sysPath('config/misting')))).val()
+      const ok = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi
+      if (m && ok(m.tempOn, -40, 85) && ok(m.humidityOn, 0, 100)) misting.value = { tempOn: m.tempOn, humidityOn: m.humidityOn }
+    } catch (err) {
+      console.error('Could not read config/misting; using defaults.', err)
+    }
     const paths = { lowland: 'config/thresholds', highland: 'config/thresholds_highland' }
     for (const [zone, rel] of Object.entries(paths)) {
       try {
@@ -103,5 +113,5 @@ export function useZonePeriodAverages() {
     }
   }
 
-  return { rows, state, skipped, truncated, thresholds, load, loadThresholds }
+  return { rows, state, skipped, truncated, thresholds, misting, load, loadThresholds }
 }

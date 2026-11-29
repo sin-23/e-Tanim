@@ -30,12 +30,20 @@
         Only the newest {{ MAX_SHOWN }} stored averages are loaded. Narrow the range to see older ones.
       </p>
 
+      <!-- One legend for all charts: every chart in the current view uses the same series, so it is shown once.
+           Reference lines differ per chart (only Soil moisture and VPD have them) and stay under their own chart. -->
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-2xl border border-garden-border bg-garden-surface px-4 py-3 text-[0.75rem] font-semibold text-garden-dim">
+        <span class="font-bold uppercase tracking-wide">Legend</span>
+        <LineChart legend-only :labels="[]" :datasets="sharedLegend" />
+        <span>Dashed lines: saved thresholds, named under each chart</span>
+      </div>
+
       <!-- Charts -->
       <div class="grid gap-4" :class="view === 'combined' ? 'lg:grid-cols-2' : 'grid-cols-1'">
         <template v-for="m in METRICS" :key="m.key">
           <div v-if="view === 'combined'" class="rounded-2xl border border-garden-border bg-garden-surface p-4">
             <div class="text-sm font-bold text-garden-text mb-2">{{ m.title }} <span class="text-garden-dim font-semibold">· {{ periodLabel }}</span></div>
-            <LineChart :labels="labels" :datasets="combinedSets(m)" :y-title="unitOf(m)" :decimals="m.decimals"
+            <LineChart :labels="labels" :datasets="combinedSets(m)" :y-title="unitOf(m)" :decimals="m.decimals" :series-legend="false"
                        :aria-label="`${m.title}, lowland and highland, ${periodLabel}`" />
           </div>
           <div v-else class="rounded-2xl border border-garden-border bg-garden-surface p-4">
@@ -43,7 +51,7 @@
             <div class="grid gap-4 lg:grid-cols-2">
               <div v-for="z in ZONES" :key="z.id">
                 <div class="text-[0.75rem] font-bold text-garden-dim mb-1">{{ z.label }}</div>
-                <LineChart :labels="labels" :datasets="zoneSets(m, z.id)" :y-title="unitOf(m)" :decimals="m.decimals"
+                <LineChart :labels="labels" :datasets="zoneSets(m, z.id)" :y-title="unitOf(m)" :decimals="m.decimals" :series-legend="false"
                            :aria-label="`${m.title}, ${z.label} zone, by period`" />
               </div>
             </div>
@@ -51,8 +59,10 @@
         </template>
       </div>
       <p class="text-[0.75rem] text-garden-dim">
-        Dashed lines are reference lines: the {{ gateText }} kPa VPD gate and the saved soil moisture thresholds
-        (combined view: the normal-start level of each zone; by zone: emergency, normal start and stop).
+        Dashed lines are the saved settings: the {{ gateText }} kPa VPD gate, the soil moisture levels that start and stop irrigation
+        (combined view: the normal-start level of each zone; by zone: emergency, normal start and stop) and, on the Humidity and
+        Temperature charts, the highland misting levels. Misting starts when either one is met: temperature at or above {{ mistTempText }}
+        or humidity at or below {{ misting.humidityOn }}%.
         Daily is the average of the periods that exist for that date, weighted by sample count.
         Dates and periods are in garden time (UTC+8).
         <button type="button" class="font-semibold text-garden-primary hover:underline" @click="jumpToTable">View as table</button>
@@ -94,7 +104,7 @@ const METRICS = [
 ]
 const unitOf = (m) => m.unit ?? `°${tempUnit.value}`
 
-const { rows, state, skipped, truncated, thresholds, load, loadThresholds } = useZonePeriodAverages()
+const { rows, state, skipped, truncated, thresholds, misting, load, loadThresholds } = useZonePeriodAverages()
 const range = ref({ preset: '30d', from: null, to: null })
 const view = ref('combined')
 const period = ref('daily')
@@ -120,6 +130,8 @@ function series(zone, p, metric) {
 }
 const flat = (value) => labels.value.map(() => value)
 const gateOf = (z) => thresholds.value[z].vpdGate
+const mistTempDisplay = computed(() => celsiusToDisplay(misting.value.tempOn, 1))
+const mistTempText = computed(() => `${mistTempDisplay.value}°${tempUnit.value}`)
 const gateText = computed(() => gateOf('lowland') === gateOf('highland')
   ? gateOf('lowland') : `${gateOf('lowland')} (lowland) and ${gateOf('highland')} (highland)`)
 
@@ -129,15 +141,22 @@ function combinedSets(m) {
     { label: 'Highland', data: series('highland', period.value, m), color: 'sky' },
   ]
   if (m.key === 'soilMoisture') {
-    sets.push({ label: 'Lowland normal start',  data: flat(thresholds.value.lowland.smNormal),  color: 'primary', dashed: true, width: 1.5 })
-    sets.push({ label: 'Highland normal start', data: flat(thresholds.value.highland.smNormal), color: 'sky',     dashed: true, width: 1.5 })
+    sets.push({ label: `Lowland: irrigation starts at or below ${thresholds.value.lowland.smNormal}%`,   data: flat(thresholds.value.lowland.smNormal),  color: 'primary', dashed: true, width: 1.5 })
+    sets.push({ label: `Highland: irrigation starts at or below ${thresholds.value.highland.smNormal}%`, data: flat(thresholds.value.highland.smNormal), color: 'sky',     dashed: true, width: 1.5 })
+  }
+  // Misting belongs to the highland zone only. It starts when humidity is at or below this level (or temperature is at or above its level).
+  if (m.key === 'humidity') {
+    sets.push({ label: `Highland: misting starts at or below ${misting.value.humidityOn}%`, data: flat(misting.value.humidityOn), color: 'sky', dashed: true, width: 1.5 })
+  }
+  if (m.key === 'temperature') {
+    sets.push({ label: `Highland: misting starts at or above ${mistTempText.value}`, data: flat(mistTempDisplay.value), color: 'sky', dashed: true, width: 1.5 })
   }
   if (m.key === 'vpd') {
     if (gateOf('lowland') === gateOf('highland')) {
-      sets.push({ label: 'VPD gate', data: flat(gateOf('lowland')), color: 'danger', dashed: true, width: 1.5 })
+      sets.push({ label: `Irrigation needs VPD of ${gateOf('lowland')} kPa or more`, data: flat(gateOf('lowland')), color: 'danger', dashed: true, width: 1.5 })
     } else {
-      sets.push({ label: 'Lowland VPD gate',  data: flat(gateOf('lowland')),  color: 'primary', dashed: true, width: 1.5 })
-      sets.push({ label: 'Highland VPD gate', data: flat(gateOf('highland')), color: 'sky',     dashed: true, width: 1.5 })
+      sets.push({ label: `Lowland: irrigation needs VPD of ${gateOf('lowland')} kPa or more`,  data: flat(gateOf('lowland')),  color: 'primary', dashed: true, width: 1.5 })
+      sets.push({ label: `Highland: irrigation needs VPD of ${gateOf('highland')} kPa or more`, data: flat(gateOf('highland')), color: 'sky',     dashed: true, width: 1.5 })
     }
   }
   return sets
@@ -152,19 +171,30 @@ function zoneSets(m, zone) {
   ]
   const t = thresholds.value[zone]
   if (m.key === 'soilMoisture') {
-    sets.push({ label: `Emergency ${t.smEmergency}%`,    data: flat(t.smEmergency), color: 'danger', dashed: true, width: 1.5 })
-    sets.push({ label: `Normal start ${t.smNormal}%`,    data: flat(t.smNormal),    color: 'warn',   dashed: true, width: 1.5 })
-    sets.push({ label: `Stop ${t.smStop}%`,              data: flat(t.smStop),      color: 'dim',    dashed: true, width: 1.5 })
+    sets.push({ label: `Emergency: irrigation starts at or below ${t.smEmergency}%`,    data: flat(t.smEmergency), color: 'danger', dashed: true, width: 1.5 })
+    sets.push({ label: `Normal: irrigation starts at or below ${t.smNormal}%`,    data: flat(t.smNormal),    color: 'warn',   dashed: true, width: 1.5 })
+    sets.push({ label: `Irrigation stops at ${t.smStop}%`,              data: flat(t.smStop),      color: 'dim',    dashed: true, width: 1.5 })
   }
-  if (m.key === 'vpd') sets.push({ label: `VPD gate ${t.vpdGate} kPa`, data: flat(t.vpdGate), color: 'danger', dashed: true, width: 1.5 })
+  if (m.key === 'vpd') sets.push({ label: `Normal irrigation needs VPD of ${t.vpdGate} kPa or more`, data: flat(t.vpdGate), color: 'danger', dashed: true, width: 1.5 })
+  if (m.key === 'humidity' && zone === 'highland') {
+    sets.push({ label: `Misting starts at or below ${misting.value.humidityOn}%`, data: flat(misting.value.humidityOn), color: 'warn', dashed: true, width: 1.5 })
+  }
+  if (m.key === 'temperature' && zone === 'highland') {
+    sets.push({ label: `Misting starts at or above ${mistTempText.value}`, data: flat(mistTempDisplay.value), color: 'warn', dashed: true, width: 1.5 })
+  }
   return sets
 }
+
+// The shared legend takes its names, colors and marker order from the same series definitions the charts use,
+// so it cannot drift from them. Soil moisture is used as the sample because every metric has the same data series.
+const sharedLegend = computed(() =>
+  (view.value === 'combined' ? combinedSets(METRICS[0]) : zoneSets(METRICS[0], 'lowland')).filter(s => !s.dashed))
 
 // ── CSV export (Phase 5c) ───────────────────────────────────────────────────
 // Returns the files for this tab, or null when there is nothing to export.
 // all = false: what the tab shows, for the chosen range. all = true (scope Everything): the full history,
 // read separately so the page does not change. File name dates are the range, or for the full
-// history the first and last dates with data. format: 'csv' or 'xlsx'.
+// history the first and last dates with data. format: 'csv', 'xlsx', 'pdf', or a '-part' format for scope Everything.
 async function buildExport(all = false, format = 'csv') {
   let list = rows.value, from = range.value.from, to = range.value.to
   if (all) {
@@ -189,15 +219,18 @@ async function buildExport(all = false, format = 'csv') {
     const { sensorsPdf } = await import('@/utils/reportPdf')
     return [await sensorsPdf(args)]
   }
-  return packFiles({
-    format, workbook: 'averages',
+  const part = {
+    kind: 'sensors', workbook: 'averages',
     tables: averagesTables(list, (v) => celsiusToDisplay(v, 2), unit),
     meta: {
       tab: 'Sensor Averages', systemId: systemId.value, from, to, tempUnit: unit,
       rangeLabel,
       extra: ['Rows: one per zone, date and period. Period "daily" is the sample-weighted mean of the periods that exist for that date (minimum of minimums, maximum of maximums).'],
     },
-  })
+  }
+  // 'csv-part' and 'xlsx-part': the tables for one section of the combined file (scope Everything), not a file.
+  if (format === 'csv-part' || format === 'xlsx-part') return part
+  return packFiles({ format, ...part })
 }
 defineExpose({ buildExport })
 

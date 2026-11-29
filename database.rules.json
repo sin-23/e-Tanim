@@ -78,7 +78,7 @@
           "$id": {
             ".validate": "newData.hasChildren(['type', 'message', 'createdAt'])",
             "type": {
-              ".validate": "newData.val() == 'reservoir_low' || newData.val() == 'harvest_ready'"
+              ".validate": "newData.isString() && (newData.val() == 'reservoir_low' || newData.val() == 'harvest_ready' || newData.val() == 'harvest_check')"
             },
             "source": {
               ".validate": "newData.isString() && newData.val().length <= 64"
@@ -87,6 +87,27 @@
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
             },
             "createdAt": {
+              ".validate": "newData.isNumber() && newData.val() > 0"
+            },
+            "crop": {
+              ".validate": "newData.isString() && (newData.val() == 'tomato' || newData.val() == 'eggplant' || newData.val() == 'bell_pepper')"
+            },
+            "fruitId": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64"
+            },
+            "harvestedAt": {
+              ".validate": "newData.isNumber() && newData.val() > 0"
+            },
+            "resolution": {
+              ".write": "(auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId) && data.parent().child('type').val() == 'harvest_check'",
+              ".validate": "newData.isString() && (newData.val() == 'not_harvested' || newData.val() == 'dismissed')"
+            },
+            "resolvedBy": {
+              ".write": "(auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId) && data.parent().child('type').val() == 'harvest_check'",
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "resolvedAt": {
+              ".write": "(auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId) && data.parent().child('type').val() == 'harvest_check'",
               ".validate": "newData.isNumber() && newData.val() > 0"
             },
             "$other": {

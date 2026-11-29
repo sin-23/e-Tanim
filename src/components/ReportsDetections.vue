@@ -328,8 +328,8 @@ async function buildExport(all = false, format = 'csv') {
     const { detectionsPdf } = await import('@/utils/reportPdf')
     return [await detectionsPdf(args)]
   }
-  return packFiles({
-    format, workbook: 'detections',
+  const part = {
+    kind: 'detections', workbook: 'detections',
     tables: detectionTables({ fruits: fruitRows.value, events: events.value, crops: CROPS, days: ds, from, to }),
     meta: {
       tab: 'Detections', systemId: systemId.value, from: ds[0], to: ds[ds.length - 1],
@@ -341,7 +341,10 @@ async function buildExport(all = false, format = 'csv') {
         'Snapshot path is the part under the system: frames/{crop}/{file}.',
       ],
     },
-  })
+  }
+  // 'csv-part' and 'xlsx-part': the tables for one section of the combined file (scope Everything), not a file.
+  if (format === 'csv-part' || format === 'xlsx-part') return part
+  return packFiles({ format, ...part })
 }
 defineExpose({ buildExport })
 </script>
