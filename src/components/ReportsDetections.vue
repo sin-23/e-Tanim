@@ -37,10 +37,6 @@
         <div v-else class="flex h-[16rem] items-center justify-center rounded-xl border border-dashed border-garden-border text-xs text-garden-dim">
           No fruit on the plant in this range.
         </div>
-        <p class="mt-2 text-[0.75rem] text-garden-dim">
-          Each line counts the fruit on the plant that day, by the stage it had that day. A fruit is on the plant from the day it
-          was first seen through its harvest day. Days are in garden time (UTC+8).
-        </p>
         <details class="mt-3">
           <summary class="cursor-pointer text-xs font-bold text-garden-primary">New fruit per day (counted on the day first seen, by current stage)</summary>
           <div class="mt-2 max-h-64 overflow-auto rounded-xl border border-garden-border">
@@ -88,10 +84,6 @@
             </tbody>
           </table>
         </div>
-        <p class="mt-2 text-[0.75rem] text-garden-dim">
-          First seen is counted on the day each fruit first appeared. Harvested is counted on the day the user marked it,
-          or, for a fruit presumed harvested (unseen for 48 hours), on the day it was last seen.
-        </p>
       </div>
 
       <!-- Ripe events -->
@@ -116,7 +108,6 @@
             </tbody>
           </table>
         </div>
-        <p class="mt-2 text-[0.75rem] text-garden-dim">Taken from the ripe events of each fruit record. Times are in your time zone.</p>
       </div>
 
       <!-- Fruit list -->

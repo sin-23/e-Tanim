@@ -5,7 +5,7 @@
       <button
         v-for="t in TABS"
         :key="t.id"
-        class="touch-44 flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-150"
+        class="touch-44 flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-4 rounded-xl text-sm font-semibold transition-all duration-150"
         :class="tab === t.id
           ? 'bg-garden-surface text-garden-text shadow-sm'
           : 'text-garden-dim hover:text-garden-text'"
@@ -13,25 +13,36 @@
       >
         <span :class="tab === t.id ? 'text-garden-primary' : ''" v-html="t.icon" />
         {{ t.label }}
+        <template v-if="tabLocked[t.id]">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-danger))" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span class="sr-only">(locked, reservoir low)</span>
+        </template>
       </button>
+    </div>
+
+    <!-- Reservoir lock banner: one banner for whichever tab is open (water locks
+         irrigation and misting, fertilizer locks only fertilization; decision log item 4) -->
+    <div
+      v-if="tabLockBanner"
+      role="status"
+      class="flex items-start gap-3 p-4 rounded-2xl border-2 border-garden-danger bg-garden-danger/10"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-danger))" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-0.5" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      <div>
+        <div class="text-sm font-extrabold text-garden-danger-ink">{{ tabLockBanner.title }}</div>
+        <p class="text-xs font-semibold text-garden-danger-ink mt-0.5">
+          {{ tabLockBanner.text }}
+          <router-link to="/reservoir" class="underline underline-offset-2 hover:opacity-80">View reservoir levels</router-link>
+        </p>
+      </div>
     </div>
 
     <!-- ───────────────── IRRIGATION ───────────────── -->
     <div v-if="tab === 'irrigation'" class="space-y-5">
-      <!-- Water reservoir warning -->
-      <div v-if="waterLow" class="flex items-center gap-3 p-4 rounded-2xl bg-garden-danger/10 border border-garden-danger/40">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-danger))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
-        <div>
-          <div class="text-xs font-bold text-garden-danger">Water Reservoir Locked</div>
-          <p class="text-[0.75rem] text-garden-danger/80 font-medium">
-            Water level at or below its low-level threshold. Automatic irrigation and misting are suspended
-            until the reservoir is refilled.
-          </p>
-        </div>
-      </div>
-
       <!-- Zone Status -->
       <div>
         <h2 class="text-sm font-bold text-garden-text mb-3 flex items-center gap-2">
@@ -62,6 +73,8 @@
             :current-vpd="lowland?.vpd ?? null"
             :readonly="false"
             controlPath="control/relay_lowland"
+            :locked="waterLow"
+            :lock-reason="WATER_LOCK_TEXT"
             title="Lowland Irrigation (Tomato, Eggplant)"
             :show-threshold-settings="true"
             :pump-number="1"
@@ -73,6 +86,8 @@
             :current-vpd="highland?.vpd ?? null"
             :readonly="false"
             controlPath="control/relay_highland"
+            :locked="waterLow"
+            :lock-reason="WATER_LOCK_TEXT"
             title="Highland Irrigation (Bell Pepper)"
             :show-threshold-settings="true"
             :pump-number="2"
@@ -134,6 +149,8 @@
         <RelayControl
           :readonly="false"
           controlPath="control/relay_fert"
+          :locked="fertLow"
+          :lock-reason="FERT_LOCK_TEXT"
           title="Fertilization"
           :show-threshold-settings="false"
           :pump-number="3"
@@ -171,7 +188,7 @@
               </div>
               <div class="flex items-center justify-center gap-1.5 mt-2">
                 <span class="text-[0.75rem] font-medium text-garden-dim">
-                  Threshold: {{ celsiusToDisplay(misting.config.value.tempOn) }}{{ unitLabel }}
+                  Misting starts at or above {{ celsiusToDisplay(misting.config.value.tempOn) }}{{ unitLabel }}
                 </span>
               </div>
             </div>
@@ -183,7 +200,7 @@
               </div>
               <div class="flex items-center justify-center gap-1.5 mt-2">
                 <span class="text-[0.75rem] font-medium text-garden-dim">
-                  Threshold: {{ misting.config.value.humidityOn }} %
+                  Misting starts at or below {{ misting.config.value.humidityOn }} %
                 </span>
               </div>
             </div>
@@ -196,6 +213,8 @@
         <RelayControl
           :readonly="false"
           controlPath="control/relay_mist"
+          :locked="waterLow"
+          :lock-reason="WATER_LOCK_TEXT"
           title="Highland Misting"
           :show-threshold-settings="true"
           :pump-number="4"
@@ -233,6 +252,21 @@ const highland = computed(() => zones.value.find(z => z.id === 'highland'))
 
 const { lowReservoirs } = useReservoirs()
 const waterLow = computed(() => lowReservoirs.value.some(r => r.id === 'water'))
+const fertLow  = computed(() => lowReservoirs.value.some(r => r.id === 'fertilizer'))
+
+// Interlock wording (decision log item 4): low water stops irrigation and misting;
+// low fertilizer stops only the fertilizer pump. The two reservoirs are independent.
+const WATER_LOCK_TEXT = 'Water reservoir is at or below its low-level threshold. Refill it to unlock.'
+const FERT_LOCK_TEXT  = 'Fertilizer reservoir is at or below its low-level threshold. Refill it to unlock.'
+const tabLocked = computed(() => ({ irrigation: waterLow.value, fertilization: fertLow.value, misting: waterLow.value }))
+const tabLockBanner = computed(() => {
+  if (!tabLocked.value[tab.value]) return null
+  return tab.value === 'fertilization'
+    ? { title: 'Fertilizer Reservoir Locked', text: 'The fertilizer pump is locked and automatic fertilization is suspended until the reservoir is refilled.' }
+    : { title: 'Water Reservoir Locked', text: tab.value === 'misting'
+        ? 'The misting pump is locked and automatic misting is suspended until the reservoir is refilled.'
+        : 'The irrigation pumps are locked and automatic irrigation is suspended until the reservoir is refilled.' }
+})
 
 // Per-crop rows (design's "Per-Circuit Sensor Detail"): built from the same
 // per-crop sensor data useSensorData() already gathers into zone.crops, plus

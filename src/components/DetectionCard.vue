@@ -62,8 +62,7 @@
           crop.stale ? 'text-garden-warn font-semibold' : 'text-garden-dim'
         ]"
       >
-        <template v-if="crop.stale">Mini PC is offline, so these counts may be out of date.</template>
-        <template v-else-if="crop.updatedAt">Last seen {{ lastUpdated(crop) }}</template>
+        <template v-if="crop.updatedAt">Last seen {{ lastUpdated(crop) }}</template>
       </p>
 
       <!-- Per-fruit rows, keyed by the tracker ID the Mini PC assigns. -->

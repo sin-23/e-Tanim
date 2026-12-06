@@ -9,6 +9,7 @@
 
   <!-- Sidebar -->
   <aside
+    :inert="!mobileOpen && !isDesktop ? true : undefined"
     class="fixed top-0 left-0 z-30 h-full w-64 flex flex-col bg-garden-sidebar text-white
            sidebar-transition lg:relative lg:translate-x-0 lg:z-auto lg:flex-shrink-0"
     :class="mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
@@ -74,6 +75,13 @@ const emit = defineEmits(['close'])
 
 // Mobile drawer: Escape closes it, and focus moves to its close button
 // when it opens (it is a plain slide-in panel on desktop, so nothing there).
+// Below the lg breakpoint the closed drawer is off-screen, so it must not be
+// reachable by Tab either (inert). On desktop it is always visible.
+const mq = typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)') : null
+const isDesktop = ref(mq ? mq.matches : true)
+function onMq(e) { isDesktop.value = e.matches }
+onMounted(() => mq?.addEventListener('change', onMq))
+onUnmounted(() => mq?.removeEventListener('change', onMq))
 const closeBtn = ref(null)
 function onKey(e) { if (e.key === 'Escape' && props.mobileOpen) emit('close') }
 onMounted(() => document.addEventListener('keydown', onKey))

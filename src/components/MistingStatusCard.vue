@@ -95,8 +95,8 @@ const status = computed(() => {
   if (props.waterLow) {
     return { ...danger, text: 'LOCKED OUT',
       detail: m.manualOn.value
-        ? 'Water reservoir is at or below 30%, so the pump interlock blocks misting. The manual command is still set.'
-        : 'Water reservoir is at or below 30%, so the pump interlock blocks misting until it is refilled.' }
+        ? 'Water reservoir is at or below its low-level threshold, so the pump interlock blocks misting. The manual command is still set.'
+        : 'Water reservoir is at or below its low-level threshold, so the pump interlock blocks misting until it is refilled.' }
   }
   if (m.manualOn.value) {
     const left = m.manualRemainingS.value

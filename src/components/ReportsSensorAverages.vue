@@ -59,12 +59,7 @@
         </template>
       </div>
       <p class="text-[0.75rem] text-garden-dim">
-        Dashed lines are the saved settings: the {{ gateText }} kPa VPD gate, the soil moisture levels that start and stop irrigation
-        (combined view: the normal-start level of each zone; by zone: emergency, normal start and stop) and, on the Humidity and
-        Temperature charts, the highland misting levels. Misting starts when either one is met: temperature at or above {{ mistTempText }}
-        or humidity at or below {{ misting.humidityOn }}%.
-        Daily is the average of the periods that exist for that date, weighted by sample count.
-        Dates and periods are in garden time (UTC+8).
+        Dashed lines are the saved settings. Dates and periods are in garden time (UTC+8).
         <button type="button" class="font-semibold text-garden-primary hover:underline" @click="jumpToTable">View as table</button>
       </p>
 
@@ -132,8 +127,6 @@ const flat = (value) => labels.value.map(() => value)
 const gateOf = (z) => thresholds.value[z].vpdGate
 const mistTempDisplay = computed(() => celsiusToDisplay(misting.value.tempOn, 1))
 const mistTempText = computed(() => `${mistTempDisplay.value}°${tempUnit.value}`)
-const gateText = computed(() => gateOf('lowland') === gateOf('highland')
-  ? gateOf('lowland') : `${gateOf('lowland')} (lowland) and ${gateOf('highland')} (highland)`)
 
 function combinedSets(m) {
   const sets = [

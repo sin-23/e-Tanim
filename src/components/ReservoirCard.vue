@@ -35,23 +35,27 @@
 
       <p v-if="r.error" class="mt-2 text-[0.75rem] text-garden-dim">{{ r.error }}</p>
       <p v-else-if="r.low" class="mt-2 text-[0.75rem] font-semibold" :style="{ color: COLORS.danger }">
-        Low level. Refill soon — pumps on this tank may be interlocked.
+        Low level. Refill soon.
       </p>
     </div>
 
     <div v-else class="p-5">
       <div class="flex items-center justify-between mb-5 gap-2">
-        <!-- Low-level alert settings (replaces the title, which now sits above the card) -->
+        <!-- Low-level alert setting: a visibly clickable control (border, label, gear),
+             same gear icon and modal layout as the irrigation threshold settings -->
         <button
-          class="flex items-center gap-2 px-2.5 py-1.5 -ml-2 rounded-lg text-garden-dim hover:bg-garden-base hover:text-garden-primary transition-colors min-w-0"
-          title="Adjust low-level alert"
+          type="button"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-garden-border bg-garden-base text-garden-text
+                 hover:border-garden-primary hover:text-garden-primary transition-colors min-w-0"
+          aria-haspopup="dialog"
+          :aria-label="`Adjust ${r.label} low-level alert, currently at or below ${r.lowPct}%`"
           @click="openSettings"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <span class="text-[0.75rem] font-semibold truncate">Alert at ≤ {{ r.lowPct }}%</span>
+          <span class="text-[0.75rem] font-semibold truncate">Low-level alert ≤ {{ r.lowPct }}%</span>
         </button>
         <StatusBadge class="flex-shrink-0" :tone="badgeTone(r)">{{ badgeText(r) }}</StatusBadge>
       </div>
@@ -94,52 +98,56 @@
         <div class="mt-3 flex items-center justify-between text-[0.75rem] pt-3 border-t border-garden-border">
           <p class="text-[0.75rem]" :style="r.low ? { color: COLORS.danger, fontWeight: 600 } : {}" :class="!r.low ? 'text-garden-dim' : ''">
             <template v-if="r.error">{{ r.error }}</template>
-            <template v-else-if="r.low">Low level. Refill soon — pumps on this tank may be interlocked.</template>
+            <template v-else-if="r.low">Low level. Refill soon.</template>
             <template v-else>Reservoir levels sufficient for continued use.</template>
           </p>
           <span class="text-garden-dim">Last update {{ lastUpdated(r) }}</span>
         </div>
       </template>
     </div>
-    <!-- Low-level alert settings modal -->
-    <BaseModal
+    <!-- Low-level alert settings: same shell and field as the irrigation settings -->
+    <ThresholdSettingsModal
       :open="showSettings"
-      eyebrow="Settings"
-      :title="`${r.label} Alert`"
-      width-class="max-w-xs"
+      :title="`${r.id === 'water' ? 'Water' : 'Fertilizer'} reservoir alert`"
+      :saving="saving"
+      :save-error="saveError"
       @close="closeSettings"
+      @restore="resetToDefault"
+      @save="save"
     >
-          <div class="p-5 space-y-3">
-            <label class="text-xs font-semibold text-garden-text block" :for="`low-pct-${r.id}`">
-              Notify me when the level drops to or below (%)
-            </label>
-            <input
-              :id="`low-pct-${r.id}`"
-              v-model.number="editPct"
-              type="number" :min="RESERVOIR_LOW_MIN" :max="RESERVOIR_LOW_MAX" step="1"
-              class="w-full px-3 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text bg-garden-void focus:outline-none focus:border-garden-primary"
-              @keyup.enter="save"
-            />
-            <p class="text-[0.75rem] text-garden-dim leading-snug">
-              Allowed range {{ RESERVOIR_LOW_MIN }}–{{ RESERVOIR_LOW_MAX }}%. Default is {{ RESERVOIR_LOW_PCT }}%.
-            </p>
-            <p v-if="saveError" class="text-[0.75rem] font-semibold" :style="{ color: COLORS.danger }">{{ saveError }}</p>
+      <!-- The scale: decorative; the field carries the same information as text -->
+      <div aria-hidden="true">
+        <div class="relative h-9">
+          <div class="absolute left-0 right-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-garden-border overflow-hidden">
+            <div class="absolute inset-y-0 left-0 bg-garden-danger/40" :style="{ width: scaleOk ? `${editPct}%` : '0%' }" />
           </div>
+          <span v-if="scaleOk" class="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-garden-danger-ink border-2 border-garden-surface" :style="{ left: `${editPct}%` }" />
+          <span v-if="r.levelPct !== null" class="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-garden-text" :style="{ left: `${r.levelPct}%` }" />
+        </div>
+        <div class="flex justify-between text-xs text-garden-dim font-mono">
+          <span>0%</span>
+          <span v-if="r.levelPct !== null" class="text-garden-text">Now {{ r.levelPct }}%</span>
+          <span>100%</span>
+        </div>
+      </div>
 
-          <div class="flex gap-2 px-5 pb-5">
-            <button class="px-3 py-2.5 rounded-xl bg-garden-warn text-white font-medium text-xs hover:opacity-85 transition" :disabled="saving" @click="resetToDefault">↺ Reset</button>
-            <button class="flex-1 py-2.5 rounded-xl border border-garden-border bg-garden-surface text-garden-text font-medium text-sm hover:opacity-80 transition" @click="closeSettings">Cancel</button>
-            <button class="flex-1 py-2.5 rounded-xl text-white font-medium text-sm hover:opacity-90 transition disabled:opacity-60" :style="{ backgroundColor: baseColor(r) }" :disabled="saving" @click="save">
-              {{ saving ? 'Saving…' : 'Save' }}
-            </button>
-          </div>
-    </BaseModal>
+      <ThresholdField
+        :id="`low-pct-${r.id}`" v-model="editPct"
+        label="Low when level is at or below" unit="%"
+        :min="RESERVOIR_LOW_MIN" :max="RESERVOIR_LOW_MAX" step="1"
+        :hint="`At or below this you get a low notification and ${lockText} until the tank is refilled.`"
+        :error="showError ? fieldError : ''"
+        @blur="touched = true"
+        @enter="save"
+      />
+    </ThresholdSettingsModal>
   </article>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
-import BaseModal from '@/components/BaseModal.vue'
+import ThresholdField from '@/components/ThresholdField.vue'
+import ThresholdSettingsModal from '@/components/ThresholdSettingsModal.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatDateTime } from '@/utils/formatTime'
 import { RESERVOIR_LOW_PCT, RESERVOIR_LOW_MIN, RESERVOIR_LOW_MAX } from '@/composables/useReservoirs'
@@ -158,30 +166,58 @@ const showSettings = ref(false)
 const editPct = ref(RESERVOIR_LOW_PCT)
 const saving = ref(false)
 const saveError = ref('')
+const touched = ref(false)
+const attempted = ref(false)
+
+// Whole number in range; the field shows this error after blur or the first Save.
+const fieldError = computed(() => {
+  const n = editPct.value
+  if (typeof n !== 'number' || !Number.isFinite(n)) return 'Enter a number.'
+  if (!Number.isInteger(n) || n < RESERVOIR_LOW_MIN || n > RESERVOIR_LOW_MAX) {
+    return `Use a whole number from ${RESERVOIR_LOW_MIN} to ${RESERVOIR_LOW_MAX}.`
+  }
+  return ''
+})
+const showError = computed(() => !!fieldError.value && (attempted.value || touched.value))
+const scaleOk = computed(() => !fieldError.value)
 
 function openSettings() {
   editPct.value = r.value.lowPct ?? RESERVOIR_LOW_PCT
   saveError.value = ''
+  touched.value = false
+  attempted.value = false
   showSettings.value = true
 }
 function closeSettings() { showSettings.value = false }
-function resetToDefault() { editPct.value = RESERVOIR_LOW_PCT }
+// Fills the field only; nothing is saved until Save, and Cancel discards it.
+function resetToDefault() {
+  editPct.value = RESERVOIR_LOW_PCT
+  touched.value = false
+  attempted.value = false
+  saveError.value = ''
+}
 
 function save() {
-  const n = Number(editPct.value)
-  if (!Number.isInteger(n) || n < RESERVOIR_LOW_MIN || n > RESERVOIR_LOW_MAX) {
-    saveError.value = `Enter a whole number from ${RESERVOIR_LOW_MIN} to ${RESERVOIR_LOW_MAX}.`
+  if (saving.value) return
+  attempted.value = true
+  saveError.value = ''
+  if (fieldError.value) {
+    document.getElementById(`low-pct-${r.value.id}`)?.focus()
     return
   }
   saving.value = true
-  saveError.value = ''
   emit('save-threshold', {
     id: r.value.id,
-    pct: n,
+    pct: editPct.value,
     done: () => { saving.value = false; showSettings.value = false },
     fail: (err) => { saving.value = false; saveError.value = err?.message || 'Could not save. Check your connection.' },
   })
 }
+
+// Which pumps the interlock stops for this tank (decision log item 4).
+const lockText = computed(() =>
+  r.value.id === 'water' ? 'the irrigation and misting pumps lock' : 'the fertilizer pump locks'
+)
 
 const circ = 2 * Math.PI * 70
 

@@ -20,7 +20,11 @@
   </div>
 
   <!-- ── Admin full control ───────────────────────────────────────────────── -->
-  <div v-else class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm overflow-hidden flex flex-col">
+  <div
+    v-else
+    class="bg-garden-surface rounded-2xl border shadow-sm overflow-hidden flex flex-col transition-colors"
+    :class="locked ? 'border-garden-danger ring-1 ring-garden-danger/40' : 'border-garden-border'"
+  >
     <!-- flex-1 + flex-col so the body fills the card when it is stretched to match a taller neighbour;
          the action button is pinned to the bottom with mt-auto -->
     <div :class="[variant.pad, 'flex-1 flex flex-col']">
@@ -65,6 +69,18 @@
           </div>
         </div>
 
+        <!-- Locked while running: turning OFF is never blocked -->
+        <div
+          v-if="locked"
+          role="status"
+          class="flex items-start gap-2 rounded-xl border-2 border-garden-danger bg-garden-danger/10 px-3 py-2 text-garden-danger-ink"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-0.5" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <p class="text-xs font-bold leading-snug">Reservoir low. Pump locked.</p>
+        </div>
+
         <!-- Turn OFF button -->
         <button
           class="w-full py-3 rounded-xl text-white font-extrabold text-sm transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
@@ -86,8 +102,10 @@
               <input
                 v-model.number="inputMinutes"
                 type="number" min="0" max="99" placeholder="0"
+                :disabled="locked"
                 class="w-full px-3 py-2.5 rounded-xl border border-garden-border text-center text-lg font-mono
-                       text-garden-text bg-garden-void focus:outline-none focus:ring-2 transition"
+                       text-garden-text bg-garden-void focus:outline-none focus:ring-2 transition
+                       disabled:opacity-60 disabled:cursor-not-allowed"
                 :class="variant.focus"
               />
               <span class="text-xs font-bold text-garden-dim flex-shrink-0">MIN</span>
@@ -97,8 +115,10 @@
               <input
                 v-model.number="inputSeconds"
                 type="number" min="0" max="59" placeholder="0"
+                :disabled="locked"
                 class="w-full px-3 py-2.5 rounded-xl border border-garden-border text-center text-lg font-mono
-                       text-garden-text bg-garden-void focus:outline-none focus:ring-2 transition"
+                       text-garden-text bg-garden-void focus:outline-none focus:ring-2 transition
+                       disabled:opacity-60 disabled:cursor-not-allowed"
                 :class="variant.focus"
               />
               <span class="text-xs font-bold text-garden-dim flex-shrink-0">SEC</span>
@@ -107,8 +127,27 @@
           <span v-if="durationError" class="block text-[0.75rem] text-garden-danger mt-1.5">{{ durationError }}</span>
         </div>
 
+        <!-- Locked: a clearly different, explained state instead of the ON button.
+             aria-disabled (not disabled) keeps it focusable so the reason is reachable. -->
+        <div v-if="locked">
+          <button
+            type="button"
+            aria-disabled="true"
+            :aria-describedby="`lock-reason-${uid}`"
+            class="w-full py-3 rounded-xl border-2 border-garden-danger bg-garden-danger/10 text-garden-danger-ink
+                   font-extrabold text-sm flex items-center justify-center gap-2 cursor-not-allowed"
+            @click.prevent
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            LOCKED · Reservoir low
+          </button>
+        </div>
+
         <!-- Turn ON button -->
         <button
+          v-else
           class="w-full py-3 rounded-xl font-extrabold text-sm text-white transition-colors shadow-sm
                  disabled:opacity-40 disabled:cursor-not-allowed"
           :style="{ backgroundColor: accent }"
@@ -147,84 +186,92 @@
           </div>
     </BaseModal>
 
-    <!-- Settings Modal -->
-    <BaseModal
+    <!-- Settings modal. Irrigation: a live moisture scale above three short fields,
+         so the rule is shown once instead of repeated in every label.
+         Misting: two conditions, either one starts misting. -->
+    <ThresholdSettingsModal
       :open="showSettings"
-      eyebrow="Settings"
-      :title="`Threshold Settings — Pump ${props.pumpNumber}`"
-      width-class="max-w-xs"
+      :title="settingsTitle"
+      :saving="saving"
+      :save-error="saveError"
+      :accent="accent"
       @close="closeSettings"
+      @restore="restoreDefaults"
+      @save="saveThresholds"
     >
-          <div class="p-5 space-y-5">
-            <!-- Irrigation pumps (lowland / highland): VPD-gated state-machine breakpoints,
-                 per decision log item 1/2 and DOC-CAP §2.3/2.5. Soil moisture (% of field
-                 capacity) is checked against three breakpoints; VPD gates a Normal start
-                 but never stops a running session. -->
-            <template v-if="thresholdCfg?.kind === 'irrigation'">
-              <div class="space-y-3">
-                <h4 class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — Soil Moisture Breakpoints (% FC)</h4>
-                <div class="space-y-1.5">
-                  <label class="text-xs font-semibold text-garden-text block">Normal start — waters when moisture is at or below this AND VPD gate is met</label>
-                  <input v-model.number="editThresholds.smNormal" type="number" min="0" max="100"
-                    class="w-full px-3 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text bg-garden-void focus:outline-none focus:border-garden-primary" />
-                </div>
-                <div class="space-y-1.5">
-                  <label class="text-xs font-semibold text-garden-text block">Emergency start — waters immediately regardless of VPD</label>
-                  <input v-model.number="editThresholds.smEmergency" type="number" min="0" max="100"
-                    class="w-full px-3 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text bg-garden-void focus:outline-none focus:border-garden-primary" />
-                </div>
-                <div class="space-y-1.5">
-                  <label class="text-xs font-semibold text-garden-text block">Stop — session ends when moisture reaches or exceeds this</label>
-                  <input v-model.number="editThresholds.smStop" type="number" min="0" max="100"
-                    class="w-full px-3 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text bg-garden-void focus:outline-none focus:border-garden-primary" />
-                </div>
+      <template v-if="thresholdCfg?.kind === 'irrigation'">
+          <!-- The scale: decorative; the fields carry the same information as text -->
+          <div aria-hidden="true">
+            <div class="relative h-9">
+              <div class="absolute left-0 right-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-garden-border overflow-hidden">
+                <div class="absolute inset-y-0 left-0 bg-garden-warn/50" :style="{ width: scalePos(editThresholds.smEmergency) }" />
+                <div class="absolute inset-y-0 bg-garden-primary/35" :style="{ left: scalePos(editThresholds.smEmergency), width: scaleSpan(editThresholds.smEmergency, editThresholds.smNormal) }" />
               </div>
-
-              <div class="space-y-3">
-                <h4 class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — VPD Gate</h4>
-                <div class="space-y-1.5">
-                  <label class="text-xs font-semibold text-garden-text block">VPD gate (kPa) — a Normal start also needs VPD at or above this</label>
-                  <input v-model.number="editThresholds.vpdGate" type="number" min="0" max="5" step="0.1"
-                    class="w-full px-3 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text bg-garden-void focus:outline-none focus:border-garden-primary" />
-                </div>
-              </div>
-
-              <div class="rounded-xl bg-garden-base border border-garden-border p-3">
-                <p class="text-xs text-garden-dim leading-snug">ⓘ Emergency moisture starts a session regardless of VPD, and VPD never stops a running session — it only gates a Normal start. Warnings during manual override show when the current reading doesn't call for irrigation.</p>
-              </div>
-            </template>
-
-            <!-- Misting: temperature & humidity thresholds -->
-            <template v-else-if="thresholdCfg?.kind === 'misting'">
-              <div class="space-y-3">
-                <h4 class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Auto Mode — Misting</h4>
-                <div class="space-y-1.5">
-                  <label class="text-xs font-semibold text-garden-text block">Temp ON ({{ unitLabel }}) — misting starts above this</label>
-                  <input v-model.number="tempOnDisplay" type="number" step="0.5"
-                    class="w-full px-3 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text bg-garden-void focus:outline-none focus:border-garden-primary" />
-                </div>
-                <div class="space-y-1.5">
-                  <label class="text-xs font-semibold text-garden-text block">Humidity ON (%) — misting starts above this</label>
-                  <input v-model.number="editThresholds.humidityOn" type="number" min="0" max="100"
-                    class="w-full px-3 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text bg-garden-void focus:outline-none focus:border-garden-primary" />
-                </div>
-              </div>
-            </template>
+              <span v-if="scaleOk(editThresholds.smEmergency)" class="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-garden-warn-ink border-2 border-garden-surface" :style="{ left: scalePos(editThresholds.smEmergency) }" />
+              <span v-if="scaleOk(editThresholds.smNormal)" class="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-garden-primary border-2 border-garden-surface" :style="{ left: scalePos(editThresholds.smNormal) }" />
+              <span v-if="scaleOk(editThresholds.smStop)" class="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 bg-garden-info-ink border-2 border-garden-surface" :style="{ left: scalePos(editThresholds.smStop) }" />
+              <span v-if="currentMoisture !== null" class="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-garden-text" :style="{ left: scalePos(currentMoisture) }" />
+            </div>
+            <div class="flex justify-between text-xs text-garden-dim font-mono">
+              <span>0%</span>
+              <span v-if="currentMoisture !== null" class="text-garden-text">Now {{ currentMoisture }}%</span>
+              <span>100%</span>
+            </div>
           </div>
 
-          <div class="flex gap-2 px-5 pb-5 sticky bottom-0 bg-garden-surface pt-2">
-            <button class="px-3 py-2.5 rounded-xl bg-garden-dim text-white font-medium text-xs hover:opacity-85 transition" @click="resetThresholds">↺ Reset</button>
-            <button class="flex-1 py-2.5 rounded-xl border border-garden-border bg-garden-surface text-garden-text font-medium text-sm hover:opacity-80 transition" @click="closeSettings">Cancel</button>
-            <button class="flex-1 py-2.5 rounded-xl text-white font-medium text-sm hover:opacity-90 transition" :style="{ backgroundColor: accent }" @click="saveThresholds">Save</button>
-          </div>
-    </BaseModal>
+
+        <fieldset class="space-y-4">
+          <legend class="text-sm font-semibold text-garden-text mb-2">Soil moisture</legend>
+          <ThresholdField
+            v-for="f in moistureFields" :key="f.key"
+            :id="`${uid}-${f.key}`" v-model="editThresholds[f.key]"
+            :label="f.label" unit="%" min="0" max="100" :hint="f.hint"
+            :error="showError(f.key) ? fieldErrors[f.key] : ''"
+            @blur="touched[f.key] = true"
+          >
+            <template #marker><span class="w-2.5 h-2.5 flex-shrink-0 bg-current" :class="[f.shape, f.ink]" aria-hidden="true" /></template>
+          </ThresholdField>
+        </fieldset>
+
+        <fieldset class="space-y-1">
+          <legend class="text-sm font-semibold text-garden-text mb-2">Air dryness</legend>
+          <ThresholdField
+            :id="`${uid}-vpdGate`" v-model="editThresholds.vpdGate"
+            label="VPD gate" unit="kPa" min="0" max="5" step="0.1"
+            hint="A normal start also needs VPD at or above this. It never stops a session."
+            :error="showError('vpdGate') ? fieldErrors.vpdGate : ''"
+            @blur="touched.vpdGate = true"
+          />
+        </fieldset>
+      </template>
+
+      <template v-else-if="thresholdCfg?.kind === 'misting'">
+        <p class="text-sm text-garden-dim leading-snug">Misting starts when either condition is met.</p>
+        <ThresholdField
+          :id="`${uid}-tempOn`" v-model="tempOnDisplay"
+          label="Temperature at or above" :unit="unitLabel" step="0.5"
+          hint="Too hot: start misting."
+          :error="showError('tempOn') ? fieldErrors.tempOn : ''"
+          @blur="touched.tempOn = true"
+        />
+        <ThresholdField
+          :id="`${uid}-humidityOn`" v-model="editThresholds.humidityOn"
+          label="Humidity at or below" unit="%" min="0" max="100"
+          hint="Too dry: start misting."
+          :error="showError('humidityOn') ? fieldErrors.humidityOn : ''"
+          @blur="touched.humidityOn = true"
+        />
+      </template>
+    </ThresholdSettingsModal>
   </div>
 </template>
 
 <script setup>
 import { sysPath } from '@/composables/useSystemId'
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
+import ThresholdField from '@/components/ThresholdField.vue'
+import ThresholdSettingsModal from '@/components/ThresholdSettingsModal.vue'
 import { db }                                     from '@/firebase'
 import { ref as dbRef, set, update, onValue, get, off } from 'firebase/database'
 import { logActivity } from '@/composables/useActivityLog'
@@ -243,7 +290,13 @@ const props = defineProps({
   title:                 { type: String, default: 'Relay Override' },
   showThresholdSettings: { type: Boolean, default: true },
   pumpNumber:            { type: Number, default: 1 },
+  // Reservoir interlock (decision log item 4): when true, Turn ON is replaced by a
+  // locked state. Turning OFF is never blocked. Set by the page from useReservoirs.
+  locked:                { type: Boolean, default: false },
+  lockReason:            { type: String, default: '' },
 })
+
+const uid = Math.random().toString(36).slice(2, 8)
 
 // Which Activity Log category this control belongs to — read straight off
 // controlPath, since that's the exact, already-known source of truth for
@@ -417,10 +470,72 @@ async function loadThresholds() {
   }
 }
 
+// ── Settings form ───────────────────────────────────────────────────────
+const saving    = ref(false)
+const saveError = ref('')
+const attempted = ref(false)
+const touched   = ref({})
+
+const settingsTitle = computed(() =>
+  thresholdCfg?.kind === 'misting' ? 'Misting settings'
+  : props.pumpNumber === 2 ? 'Highland irrigation settings'
+  : 'Lowland irrigation settings')
+
+// One entry per moisture field: the shape matches its marker on the scale,
+// so the meaning never depends on colour alone.
+const moistureFields = [
+  { key: 'smEmergency', label: 'Emergency start', hint: 'Waters even if VPD is low.',     shape: 'rotate-45',    ink: 'text-garden-warn-ink' },
+  { key: 'smNormal',    label: 'Normal start',    hint: 'Waters at or below this, if VPD is met.', shape: 'rounded-full', ink: 'text-garden-primary' },
+  { key: 'smStop',      label: 'Stop',            hint: 'Watering ends at this level.',   shape: '',             ink: 'text-garden-info-ink' },
+]
+
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
+const inRange = (v, lo, hi) => isNum(v) && v >= lo && v <= hi
+
+const fieldErrors = computed(() => {
+  const t = editThresholds.value
+  const e = {}
+  if (isIrrigation) {
+    for (const k of ['smEmergency', 'smNormal', 'smStop']) {
+      if (!isNum(t[k])) e[k] = 'Enter a number.'
+      else if (!inRange(t[k], 0, 100)) e[k] = 'Use a value from 0 to 100.'
+    }
+    if (!e.smEmergency && !e.smNormal && t.smEmergency > t.smNormal) e.smEmergency = 'Must be at or below the normal start.'
+    if (!e.smStop && !e.smNormal && t.smStop <= t.smNormal) e.smStop = 'Must be above the normal start.'
+    if (!isNum(t.vpdGate)) e.vpdGate = 'Enter a number.'
+    else if (!inRange(t.vpdGate, 0, 5)) e.vpdGate = 'Use a value from 0 to 5 kPa.'
+  } else if (thresholdCfg?.kind === 'misting') {
+    if (!isNum(t.tempOn)) e.tempOn = 'Enter a number.'
+    else if (!inRange(t.tempOn, -40, 85)) e.tempOn = `Use a value from ${celsiusToDisplay(-40)} to ${celsiusToDisplay(85)} ${unitLabel.value}.`
+    if (!isNum(t.humidityOn)) e.humidityOn = 'Enter a number.'
+    else if (!inRange(t.humidityOn, 0, 100)) e.humidityOn = 'Use a value from 0 to 100.'
+  }
+  return e
+})
+const showError = (k) => !!fieldErrors.value[k] && (attempted.value || touched.value[k])
+
+// Scale helpers (percent of the 0–100 track)
+const scaleOk   = (v) => isNum(v) && v >= 0 && v <= 100
+const scalePos  = (v) => (scaleOk(v) ? `${v}%` : '0%')
+const scaleSpan = (a, b) => (scaleOk(a) && scaleOk(b) && b > a ? `${b - a}%` : '0%')
+
+function resetFormState() {
+  attempted.value = false
+  touched.value   = {}
+  saveError.value = ''
+}
+
 async function saveThresholds() {
+  if (!thresholdCfg || saving.value) return
+  attempted.value = true
+  saveError.value = ''
+  const firstBad = Object.keys(fieldErrors.value)[0]
+  if (firstBad) {
+    document.getElementById(`${uid}-${firstBad}`)?.focus()
+    return
+  }
   try {
-    loading.value = true
-    if (!thresholdCfg) return
+    saving.value = true
     // Save only the editable fields for this pump's kind
     const t = editThresholds.value
     const dataToSave = isIrrigation
@@ -428,9 +543,9 @@ async function saveThresholds() {
       : { tempOn: t.tempOn, humidityOn: t.humidityOn }
     await set(dbRef(db, sysPath(thresholdCfg.path)), dataToSave)
     await set(dbRef(db, sysPath(`${thresholdCfg.path}_updated`)), Math.floor(Date.now() / 1000))
-    thresholds.value     = { ...editThresholds.value }
-    loading.value        = false
-    showSettings.value   = false
+    thresholds.value   = { ...editThresholds.value }
+    showSettings.value = false
+    resetFormState()
     // Values are logged in Celsius/kPa (the stored units) so entries read the
     // same whichever display unit was selected when they were written.
     const c = (v) => +Number(v).toFixed(1)
@@ -439,20 +554,21 @@ async function saveThresholds() {
       : `temp ≥ ${c(t.tempOn)}°C, humidity ≤ ${c(t.humidityOn)}%`
     logActivity(`${props.title} auto-mode thresholds updated: ${summary}`, '#94a3b8', 'threshold', { category: logCategory.value, manual: true })
   } catch (err) {
-    loading.value = false
     console.error(`Failed to save thresholds for pump ${props.pumpNumber}:`, err)
-    alert(`Failed to save thresholds. Check console for errors.`)
+    saveError.value = 'Could not save. Check your connection and try again.'
+  } finally {
+    saving.value = false
   }
 }
 
-async function resetThresholds() {
+// Fills the fields with the defaults; nothing is saved until "Save changes",
+// and Cancel throws the change away, so no confirmation dialog is needed.
+function restoreDefaults() {
   if (!thresholdCfg) return
-  const defaultThresholds = thresholdCfg.defaults
-  const confirmed = confirm(`Reset Pump ${props.pumpNumber} thresholds to defaults?`)
-  if (confirmed) {
-    editThresholds.value = { ...defaultThresholds }
-    await saveThresholds()
-  }
+  editThresholds.value = { ...thresholdCfg.defaults }
+  attempted.value = false
+  touched.value   = {}
+  saveError.value = ''
 }
 
 function startCountdown(seconds) {
@@ -471,6 +587,7 @@ function startCountdown(seconds) {
 }
 
 async function turnOnRelay() {
+  if (props.locked) return   // interlock: never start a pump on a low reservoir
   loading.value = true
   const offAt   = Date.now() + totalSeconds.value * 1000
   const ok      = await writeRelay(true, offAt)
@@ -483,20 +600,26 @@ async function turnOnRelay() {
 
 function closeWarning() { showWarningModal.value = false }
 
+// A warning dialog that was already open must not survive a lock.
+watch(() => props.locked, (v) => { if (v) showWarningModal.value = false })
+
 async function proceedOverride() {
   showWarningModal.value = false
+  if (props.locked) return
   await turnOnRelay()
 }
 
 function closeSettings() {
   editThresholds.value = { ...thresholds.value }
   showSettings.value   = false
+  resetFormState()
 }
 
 async function handleClick() {
   durationError.value = ''
 
   if (!relayOn.value) {
+    if (props.locked) return
     if (totalSeconds.value <= 0) {
       durationError.value = 'Set a duration greater than 0.'
       return

@@ -139,7 +139,7 @@
                 <label for="login-password" class="block text-xs font-medium text-garden-text">Password</label>
                 <button
                   type="button"
-                  class="text-xs font-semibold text-garden-primary hover:text-garden-primary/80 transition-colors"
+                  class="text-xs font-semibold text-garden-primary hover:text-garden-primary-text transition-colors"
                   @click="showForgot = true"
                 >
                   Forgot password?
