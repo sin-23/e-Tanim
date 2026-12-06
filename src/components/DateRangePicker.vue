@@ -1,13 +1,28 @@
 <template>
   <div class="relative">
-    <label class="text-[0.75rem] font-bold text-garden-dim">Range
-      <select :value="modelValue.preset" :class="inputCls" @change="selectPreset($event.target.value)">
-        <option v-for="p in PRESETS" :key="p.id" :value="p.id">{{ p.label }}</option>
+    <!-- inline: the label sits inside the field, so the control fits a one-row toolbar -->
+    <label :class="inline ? fieldCls : 'block text-[0.75rem] font-bold text-garden-dim'">
+      <span v-if="inline" class="pl-3 text-[0.75rem] font-bold text-garden-dim whitespace-nowrap">Range</span>
+      <template v-else>Range</template>
+      <select :value="modelValue.preset" :class="inline ? selectCls : inputCls" @change="selectPreset($event.target.value)">
+        <option v-for="p in PRESETS" :key="p.id" :value="p.id">{{ optionLabel(p) }}</option>
       </select>
+      <svg v-if="inline" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-garden-dim" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
     </label>
 
+    <!-- inline + custom: the select cannot re-open the pop-up (same value), so a small edit button does -->
     <button
-      v-if="modelValue.preset === 'custom' && chipText"
+      v-if="inline && modelValue.preset === 'custom'"
+      type="button"
+      class="absolute right-8 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-garden-dim hover:text-garden-primary hover:bg-garden-base"
+      aria-label="Edit custom range"
+      @click="open = true"
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </button>
+
+    <button
+      v-if="!inline && modelValue.preset === 'custom' && chipText"
       type="button"
       class="mt-2 inline-flex items-center px-2.5 py-1 rounded-full bg-garden-primary/10 border border-garden-primary/30 text-[0.75rem] font-bold text-garden-primary"
       @click="open = true"
@@ -51,6 +66,8 @@ import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps({
   modelValue: { type: Object, default: () => ({ preset: '7d', from: null, to: null }) },
+  // One-row toolbar look: label inside the field, custom range shown in the field itself.
+  inline: { type: Boolean, default: false },
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -60,6 +77,11 @@ const PRESETS = [
   { id: 'all', label: 'All' },   { id: 'custom', label: 'Custom' },
 ]
 const inputCls = 'mt-1.5 w-full rounded-xl border border-garden-border bg-garden-surface px-3 py-2 text-xs font-semibold text-garden-text focus:outline-none focus:border-garden-primary'
+
+const fieldCls = 'relative flex w-full items-center min-h-10 rounded-xl border border-garden-border bg-garden-surface focus-within:ring-2 focus-within:ring-garden-primary-text'
+const selectCls = computed(() =>
+  `min-w-0 flex-1 appearance-none rounded-xl bg-garden-surface py-2 pl-2 text-xs font-semibold text-garden-text truncate cursor-pointer focus:outline-none ${props.modelValue.preset === 'custom' ? 'pr-14' : 'pr-8'}`
+)
 
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date())
 const iso = (d) => d.toISOString().slice(0, 10)
@@ -96,6 +118,12 @@ const chipText = computed(() => {
   const days = Math.round((parse(t) - parse(f)) / 86400000) + 1
   return `${fmt(f)} – ${fmt(t)}, ${t.slice(0, 4)} · ${days} day${days === 1 ? '' : 's'}`
 })
+
+// Inline mode shows the chosen dates in the closed select ("Custom: Nov 3 – Nov 9").
+const optionLabel = (p) =>
+  props.inline && p.id === 'custom' && props.modelValue.preset === 'custom' && props.modelValue.from
+    ? `Custom: ${fmt(props.modelValue.from)} – ${fmt(props.modelValue.to)}`
+    : p.label
 
 function resolve(preset) {
   if (preset === '7d')  return { preset, from: addDays(today, -6),  to: today }
