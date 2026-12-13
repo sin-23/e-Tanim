@@ -8,14 +8,15 @@ import { ref, computed } from 'vue'
 import { db } from '@/firebase'
 import { validateReservoirPayload, RESERVOIR_LOW_PCT } from '@/security/validator'
 import { logActivity } from '@/composables/useActivityLog'
+import { RESERVOIR_LOW_RANGE } from '@/utils/configRanges'
 
 // RESERVOIR_LOW_PCT (30) is the default alert level. The user can change it per
 // reservoir on the Reservoir page; it is stored at RTDB config/reservoir_low
 // as { water: <pct>, fertilizer: <pct> } with a sibling change marker
 // config/reservoir_low_updated (epoch seconds) for the ESP32 to poll.
 export { RESERVOIR_LOW_PCT }
-export const RESERVOIR_LOW_MIN = 5
-export const RESERVOIR_LOW_MAX = 95
+export const RESERVOIR_LOW_MIN = RESERVOIR_LOW_RANGE.min
+export const RESERVOIR_LOW_MAX = RESERVOIR_LOW_RANGE.max
 
 export const RESERVOIRS = [
   { id: 'water',      label: 'Water Reservoir',      subtitle: 'Irrigation & misting', emoji: '💧' },

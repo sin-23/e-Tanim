@@ -12,6 +12,7 @@ import { systemId, sysPath } from '@/composables/useSystemId'
 import { validateAveragePayload, AVERAGE_PERIODS } from '@/security/validator'
 import { ZONE_META } from '@/composables/useSensorData'
 import { MISTING_DEFAULTS } from '@/composables/useMisting'
+import { inRange, MIST_TEMP_RANGE, MIST_HUM_RANGE } from '@/utils/configRanges'
 
 // About 6 documents a day, so this covers roughly 11 months. Provisional.
 const MAX_DOCS = 2000
@@ -90,8 +91,7 @@ export function useZonePeriodAverages() {
   async function loadThresholds() {
     try {
       const m = (await get(dbRef(db, sysPath('config/misting')))).val()
-      const ok = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi
-      if (m && ok(m.tempOn, -40, 85) && ok(m.humidityOn, 0, 100)) misting.value = { tempOn: m.tempOn, humidityOn: m.humidityOn }
+      if (m && inRange(m.tempOn, MIST_TEMP_RANGE) && inRange(m.humidityOn, MIST_HUM_RANGE)) misting.value = { tempOn: m.tempOn, humidityOn: m.humidityOn }
     } catch (err) {
       console.error('Could not read config/misting; using defaults.', err)
     }

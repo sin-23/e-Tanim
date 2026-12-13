@@ -16,6 +16,7 @@ import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId
 import { ref, computed, onUnmounted } from 'vue'
 import { db } from '@/firebase'
 import { validateSensorPayload } from '@/security/validator'
+import { inRange, MIST_TEMP_RANGE, MIST_HUM_RANGE } from '@/utils/configRanges'
 
 // PROVISIONAL. Keep in sync with RelayControl.vue (pump 4) and the firmware.
 export const MISTING_DEFAULTS = { tempOn: 32, humidityOn: 70 }
@@ -23,10 +24,6 @@ export const MISTING_DEFAULTS = { tempOn: 32, humidityOn: 70 }
 // DHT22 uploads every 10 s; no reading for 60 s means the highland node is down.
 export const SENSOR_STALE_MS = 60 * 1000
 
-const TEMP_RANGE = [-40, 85]   // paper: config/misting.tempOn
-const HUM_RANGE  = [0, 100]    // paper: config/misting.humidityOn
-
-const inRange = (v, [lo, hi]) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi
 
 export function useMisting() {
   const manualOn   = ref(false)
@@ -61,7 +58,7 @@ export function useMisting() {
 
       watch('config/misting', (s) => {
         const raw = s.val()
-        if (raw && inRange(raw.tempOn, TEMP_RANGE) && inRange(raw.humidityOn, HUM_RANGE)) {
+        if (raw && inRange(raw.tempOn, MIST_TEMP_RANGE) && inRange(raw.humidityOn, MIST_HUM_RANGE)) {
           config.value = { tempOn: raw.tempOn, humidityOn: raw.humidityOn }
           configFrom.value = 'database'
         } else {

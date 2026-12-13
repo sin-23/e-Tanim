@@ -225,7 +225,7 @@
           <ThresholdField
             v-for="f in moistureFields" :key="f.key"
             :id="`${uid}-${f.key}`" v-model="editThresholds[f.key]"
-            :label="f.label" unit="%" min="0" max="100" :hint="f.hint"
+            :label="f.label" unit="%" :min="MOISTURE_RANGE.min" :max="MOISTURE_RANGE.max" :hint="f.hint"
             :error="showError(f.key) ? fieldErrors[f.key] : ''"
             @blur="touched[f.key] = true"
           >
@@ -237,7 +237,7 @@
           <legend class="text-sm font-semibold text-garden-text mb-2">Air dryness</legend>
           <ThresholdField
             :id="`${uid}-vpdGate`" v-model="editThresholds.vpdGate"
-            label="VPD gate" unit="kPa" min="0" max="5" step="0.1"
+            label="VPD gate" unit="kPa" :min="VPD_RANGE.min" :max="VPD_RANGE.max" step="0.1"
             hint="A normal start also needs VPD at or above this. It never stops a session."
             :error="showError('vpdGate') ? fieldErrors.vpdGate : ''"
             @blur="touched.vpdGate = true"
@@ -256,7 +256,7 @@
         />
         <ThresholdField
           :id="`${uid}-humidityOn`" v-model="editThresholds.humidityOn"
-          label="Humidity at or below" unit="%" min="0" max="100"
+          label="Humidity at or below" unit="%" :min="MIST_HUM_RANGE.min" :max="MIST_HUM_RANGE.max"
           hint="Too dry: start misting."
           :error="showError('humidityOn') ? fieldErrors.humidityOn : ''"
           @blur="touched.humidityOn = true"
@@ -277,6 +277,7 @@ import { ref as dbRef, set, update, onValue, get, off } from 'firebase/database'
 import { logActivity } from '@/composables/useActivityLog'
 import { expireRelay } from '@/composables/useRelayAutoOff'
 import { useTempUnit } from '@/composables/useTempUnit'
+import { inRange, MOISTURE_RANGE, VPD_RANGE, MIST_TEMP_RANGE, MIST_HUM_RANGE } from '@/utils/configRanges'
 
 const { unitLabel, celsiusToDisplay, displayToCelsius } = useTempUnit()
 
@@ -489,7 +490,6 @@ const moistureFields = [
 ]
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
-const inRange = (v, lo, hi) => isNum(v) && v >= lo && v <= hi
 
 const fieldErrors = computed(() => {
   const t = editThresholds.value
@@ -497,17 +497,17 @@ const fieldErrors = computed(() => {
   if (isIrrigation) {
     for (const k of ['smEmergency', 'smNormal', 'smStop']) {
       if (!isNum(t[k])) e[k] = 'Enter a number.'
-      else if (!inRange(t[k], 0, 100)) e[k] = 'Use a value from 0 to 100.'
+      else if (!inRange(t[k], MOISTURE_RANGE)) e[k] = `Use a value from ${MOISTURE_RANGE.min} to ${MOISTURE_RANGE.max}.`
     }
     if (!e.smEmergency && !e.smNormal && t.smEmergency > t.smNormal) e.smEmergency = 'Must be at or below the normal start.'
     if (!e.smStop && !e.smNormal && t.smStop <= t.smNormal) e.smStop = 'Must be above the normal start.'
     if (!isNum(t.vpdGate)) e.vpdGate = 'Enter a number.'
-    else if (!inRange(t.vpdGate, 0, 5)) e.vpdGate = 'Use a value from 0 to 5 kPa.'
+    else if (!inRange(t.vpdGate, VPD_RANGE)) e.vpdGate = `Use a value from ${VPD_RANGE.min} to ${VPD_RANGE.max} kPa.`
   } else if (thresholdCfg?.kind === 'misting') {
     if (!isNum(t.tempOn)) e.tempOn = 'Enter a number.'
-    else if (!inRange(t.tempOn, -40, 85)) e.tempOn = `Use a value from ${celsiusToDisplay(-40)} to ${celsiusToDisplay(85)} ${unitLabel.value}.`
+    else if (!inRange(t.tempOn, MIST_TEMP_RANGE)) e.tempOn = `Use a value from ${celsiusToDisplay(MIST_TEMP_RANGE.min)} to ${celsiusToDisplay(MIST_TEMP_RANGE.max)} ${unitLabel.value}.`
     if (!isNum(t.humidityOn)) e.humidityOn = 'Enter a number.'
-    else if (!inRange(t.humidityOn, 0, 100)) e.humidityOn = 'Use a value from 0 to 100.'
+    else if (!inRange(t.humidityOn, MIST_HUM_RANGE)) e.humidityOn = `Use a value from ${MIST_HUM_RANGE.min} to ${MIST_HUM_RANGE.max}.`
   }
   return e
 })
