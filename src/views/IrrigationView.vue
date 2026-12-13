@@ -73,8 +73,10 @@
             :current-vpd="lowland?.vpd ?? null"
             :readonly="false"
             controlPath="control/relay_lowland"
-            :locked="waterLow"
+            :locked="waterLow || !!faults.lowland?.locked"
             :lock-reason="WATER_LOCK_TEXT"
+            :fault="faults.lowland"
+            clear-fault-path="control/clear_fault_lowland"
             title="Lowland Irrigation (Tomato, Eggplant)"
             :show-threshold-settings="true"
             :pump-number="1"
@@ -86,8 +88,10 @@
             :current-vpd="highland?.vpd ?? null"
             :readonly="false"
             controlPath="control/relay_highland"
-            :locked="waterLow"
+            :locked="waterLow || !!faults.highland?.locked"
             :lock-reason="WATER_LOCK_TEXT"
+            :fault="faults.highland"
+            clear-fault-path="control/clear_fault_highland"
             title="Highland Irrigation (Bell Pepper)"
             :show-threshold-settings="true"
             :pump-number="2"
@@ -149,8 +153,8 @@
         <RelayControl
           :readonly="false"
           controlPath="control/relay_fert"
-          :locked="fertLow"
-          :lock-reason="FERT_LOCK_TEXT"
+          :locked="fertLow || irrigationFault"
+          :lock-reason="fertLow ? FERT_LOCK_TEXT : FERT_FAULT_TEXT"
           title="Fertilization"
           :show-threshold-settings="false"
           :pump-number="3"
@@ -213,8 +217,10 @@
         <RelayControl
           :readonly="false"
           controlPath="control/relay_mist"
-          :locked="waterLow"
+          :locked="waterLow || !!faults.misting?.locked"
           :lock-reason="WATER_LOCK_TEXT"
+          :fault="faults.misting"
+          clear-fault-path="control/clear_fault_mist"
           title="Highland Misting"
           :show-threshold-settings="true"
           :pump-number="4"
@@ -229,6 +235,7 @@ import { sysPath, watchSystem } from '@/composables/useSystemId'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import ZoneCard from '@/components/ZoneCard.vue'
 import RelayControl from '@/components/RelayControl.vue'
+import { useFaults } from '@/composables/useFaults'
 import FertScheduleCard from '@/components/FertScheduleCard.vue'
 import { useSensorData, CROPS, ZONE_META, getSensorStatus, computeVpd } from '@/composables/useSensorData'
 import { useMisting } from '@/composables/useMisting'
@@ -251,12 +258,15 @@ const lowland  = computed(() => zones.value.find(z => z.id === 'lowland'))
 const highland = computed(() => zones.value.find(z => z.id === 'highland'))
 
 const { lowReservoirs } = useReservoirs()
+const { faults } = useFaults()
+const irrigationFault = computed(() => !!(faults.value.lowland?.locked || faults.value.highland?.locked))
 const waterLow = computed(() => lowReservoirs.value.some(r => r.id === 'water'))
 const fertLow  = computed(() => lowReservoirs.value.some(r => r.id === 'fertilizer'))
 
 // Interlock wording (decision log item 4): low water stops irrigation and misting;
 // low fertilizer stops only the fertilizer pump. The two reservoirs are independent.
 const WATER_LOCK_TEXT = 'Water reservoir is at or below its low-level threshold. Refill it to unlock.'
+const FERT_FAULT_TEXT = 'An irrigation zone is locked after failed checks. Clear that fault to unlock.'
 const FERT_LOCK_TEXT  = 'Fertilizer reservoir is at or below its low-level threshold. Refill it to unlock.'
 const tabLocked = computed(() => ({ irrigation: waterLow.value, fertilization: fertLow.value, misting: waterLow.value }))
 const tabLockBanner = computed(() => {
@@ -341,7 +351,7 @@ watchSystem(() => {
 })
 
 onMounted(() => {
-  scheduleTick = setInterval(() => { nowTick.value = Date.now() }, 30000)
+  scheduleTick = setInterval(() => { nowTick.value = Date.now() }, 5000)
 })
 onBeforeUnmount(() => {
   if (scheduleTick) clearInterval(scheduleTick)
@@ -358,6 +368,12 @@ const fertScheduleActive = computed(() => {
   if (!sch.days?.[today]) return false
   const mins = now.getHours() * 60 + now.getMinutes()
   const start = (sch.startHour ?? 0) * 60 + (sch.startMinute ?? 0)
+  if (typeof sch.durationSec === 'number') {
+    // Timed run: from the start time for durationSec seconds.
+    const secs = mins * 60 + now.getSeconds()
+    return secs >= start * 60 && secs < start * 60 + sch.durationSec
+  }
+  // Older saved schedule with an end time, until a new one is saved.
   const end = (sch.endHour ?? 0) * 60 + (sch.endMinute ?? 0)
   return start <= end ? (mins >= start && mins < end) : (mins >= start || mins < end)
 })

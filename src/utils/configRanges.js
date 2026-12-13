@@ -7,6 +7,7 @@ export const MOISTURE_RANGE    = { min: 20,  max: 90 }   // smEmergency, smNorma
 export const VPD_RANGE         = { min: 0.1, max: 3.0 }  // vpdGate (kPa)
 export const MIST_TEMP_RANGE   = { min: 30,  max: 40 }   // config/misting.tempOn (°C)
 export const MIST_HUM_RANGE    = { min: 30,  max: 75 }   // config/misting.humidityOn (%)
+export const FERT_SECONDS_RANGE = { min: 10, max: 30 }  // config/fert_schedule.durationSec, also the manual run length
 export const RESERVOIR_LOW_RANGE = { min: 5, max: 95 }   // config/reservoir_low (%)
 
 /** True when v is a finite number inside the range. */

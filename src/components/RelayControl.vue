@@ -78,7 +78,24 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-0.5" aria-hidden="true">
             <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <p class="text-xs font-bold leading-snug">Reservoir low. Pump locked.</p>
+          <p class="text-xs font-bold leading-snug">{{ faultLocked ? 'Fault: checks failed. Pump locked.' : 'Reservoir low. Pump locked.' }}</p>
+        </div>
+
+        <!-- Fault detail and the only way to clear it -->
+        <div v-if="faultLocked" class="rounded-xl border border-garden-danger/40 bg-garden-danger/5 px-3 py-2.5 space-y-2">
+          <p class="text-xs text-garden-text leading-snug">
+            {{ faultSummary }}
+            Check the pump, valve and sensor, then clear the fault.
+          </p>
+          <button
+            v-if="!readonly && clearFaultPath"
+            type="button"
+            class="w-full py-2 rounded-lg border border-garden-danger text-garden-danger-ink text-xs font-bold hover:bg-garden-danger/10 transition-colors disabled:opacity-50"
+            :disabled="clearing"
+            @click="clearFault"
+          >{{ clearing ? 'Sending…' : 'Clear fault' }}</button>
+          <p v-if="clearRequested && !clearError" role="status" class="text-[0.75rem] text-garden-dim">Clear requested. Waiting for the unit to confirm.</p>
+          <p v-if="clearError" role="alert" class="text-[0.75rem] text-garden-danger">{{ clearError }}</p>
         </div>
 
         <!-- Turn OFF button -->
@@ -141,7 +158,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
-            LOCKED · Reservoir low
+            LOCKED · {{ faultLocked ? 'Fault' : 'Reservoir low' }}
           </button>
         </div>
 
@@ -295,9 +312,41 @@ const props = defineProps({
   // locked state. Turning OFF is never blocked. Set by the page from useReservoirs.
   locked:                { type: Boolean, default: false },
   lockReason:            { type: String, default: '' },
+  // Zone fault from status/faults (useFaults) and the control node that clears it.
+  fault:                 { type: Object, default: null },
+  clearFaultPath:        { type: String, default: '' },
 })
 
 const uid = Math.random().toString(36).slice(2, 8)
+
+// ── Zone fault (3 failed checks in a row). Cleared only from here. ─────────
+const faultLocked = computed(() => props.fault?.locked === true)
+const faultSummary = computed(() => {
+  const f = props.fault
+  if (!f) return ''
+  const n = f.failures !== null ? `Locked after ${f.failures} failed checks in a row` : 'Locked after failed checks'
+  return f.since ? `${n}, since ${new Date(f.since).toLocaleString()}.` : `${n}.`
+})
+const clearing = ref(false)
+const clearRequested = ref(false)
+const clearError = ref('')
+watch(faultLocked, (v) => { if (!v) { clearRequested.value = false; clearError.value = '' } })
+
+async function clearFault() {
+  if (clearing.value || !props.clearFaultPath) return
+  clearing.value = true
+  clearError.value = ''
+  try {
+    await set(dbRef(db, sysPath(props.clearFaultPath)), true)
+    clearRequested.value = true
+    logActivity('Fault clear requested', '#94a3b8', 'fault', { category: logCategory.value, manual: true })
+  } catch (err) {
+    console.error('Clear fault failed:', err)
+    clearError.value = 'Could not send the request. Check the connection and try again.'
+  } finally {
+    clearing.value = false
+  }
+}
 
 // Which Activity Log category this control belongs to — read straight off
 // controlPath, since that's the exact, already-known source of truth for
