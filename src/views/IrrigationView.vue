@@ -225,7 +225,7 @@
 </template>
 
 <script setup>
-import { sysPath } from '@/composables/useSystemId'
+import { sysPath, watchSystem } from '@/composables/useSystemId'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import ZoneCard from '@/components/ZoneCard.vue'
 import RelayControl from '@/components/RelayControl.vue'
@@ -316,33 +316,34 @@ const fertPumpOn = ref(false)
 const lowlandPumpOn = ref(false)
 const highlandPumpOn = ref(false)
 const fertSchedule = ref(null)
-let unsubFertRelay = null
-let unsubIrrigRelays = null
-let unsubFertSchedule = null
 let scheduleTick = null
 
-onMounted(() => {
+watchSystem(() => {
+  fertPumpOn.value = false
+  lowlandPumpOn.value = false
+  highlandPumpOn.value = false
+  fertSchedule.value = null
+  let cancelled = false
+  const unsubs = []
   import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
-    const relayRef = dbRef(db, sysPath('control/relay_fert'))
-    const relayCb  = onValue(relayRef, (s) => { fertPumpOn.value = s.val() === true })
-    unsubFertRelay = () => off(relayRef, 'value', relayCb)
-
-    const lowRef = dbRef(db, sysPath('control/relay_lowland'))
-    const lowCb  = onValue(lowRef, (s) => { lowlandPumpOn.value = s.val() === true })
-    const highRef = dbRef(db, sysPath('control/relay_highland'))
-    const highCb  = onValue(highRef, (s) => { highlandPumpOn.value = s.val() === true })
-    unsubIrrigRelays = () => { off(lowRef, 'value', lowCb); off(highRef, 'value', highCb) }
-
-    const schedRef = dbRef(db, sysPath('config/fert_schedule'))
-    const schedCb  = onValue(schedRef, (s) => { fertSchedule.value = s.val() })
-    unsubFertSchedule = () => off(schedRef, 'value', schedCb)
+    if (cancelled) return
+    const watchPath = (path, handler) => {
+      const r = dbRef(db, sysPath(path))
+      const cb = onValue(r, handler, () => {})
+      unsubs.push(() => off(r, 'value', cb))
+    }
+    watchPath('control/relay_fert',     (s) => { fertPumpOn.value = s.val() === true })
+    watchPath('control/relay_lowland',  (s) => { lowlandPumpOn.value = s.val() === true })
+    watchPath('control/relay_highland', (s) => { highlandPumpOn.value = s.val() === true })
+    watchPath('config/fert_schedule',   (s) => { fertSchedule.value = s.val() })
   })
+  return () => { cancelled = true; unsubs.forEach(fn => fn()) }
+})
+
+onMounted(() => {
   scheduleTick = setInterval(() => { nowTick.value = Date.now() }, 30000)
 })
 onBeforeUnmount(() => {
-  if (unsubFertRelay) unsubFertRelay()
-  if (unsubIrrigRelays) unsubIrrigRelays()
-  if (unsubFertSchedule) unsubFertSchedule()
   if (scheduleTick) clearInterval(scheduleTick)
 })
 

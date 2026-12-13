@@ -167,8 +167,8 @@
 </template>
 
 <script setup>
-import { sysPath } from '@/composables/useSystemId'
-import { computed, ref, onUnmounted } from 'vue'
+import { sysPath, watchSystem } from '@/composables/useSystemId'
+import { computed, ref } from 'vue'
 import { db } from '@/firebase'
 import ActivityLogView from '@/views/ActivityLogView.vue'
 import { useTempUnit } from '@/composables/useTempUnit'
@@ -218,16 +218,26 @@ const RELAY_CIRCUITS = [
   { id: 4, path: 'control/relay_mist' },
 ]
 const relayState = ref({})
-const relayUnsubs = []
 
-import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
-  RELAY_CIRCUITS.forEach(({ id, path }) => {
-    const r = dbRef(db, sysPath(path))
-    const cb = onValue(r, (snapshot) => { relayState.value = { ...relayState.value, [id]: snapshot.val() === true } })
-    relayUnsubs.push(() => off(r, 'value', cb))
+// Starts once the unit is known; restarts if it changes (see watchSystem).
+watchSystem(() => {
+  relayState.value = {}
+  let cancelled = false
+  const unsubs = []
+  import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
+    if (cancelled) return
+    RELAY_CIRCUITS.forEach(({ id, path }) => {
+      const r = dbRef(db, sysPath(path))
+      const cb = onValue(
+        r,
+        (snapshot) => { relayState.value = { ...relayState.value, [id]: snapshot.val() === true } },
+        () => {},
+      )
+      unsubs.push(() => off(r, 'value', cb))
+    })
   })
+  return () => { cancelled = true; unsubs.forEach(fn => fn()) }
 })
-onUnmounted(() => relayUnsubs.forEach(fn => fn()))
 
 const circuits = computed(() =>
   RELAY_CIRCUITS.map(c => ({ ...c, relay: relayState.value[c.id] === true }))

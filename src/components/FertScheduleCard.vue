@@ -63,6 +63,8 @@
         <span v-if="daysError" class="block text-[0.75rem] text-garden-danger mt-1.5">{{ daysError }}</span>
       </div>
 
+      <p v-if="saveError" role="alert" class="text-[0.75rem] text-garden-danger">{{ saveError }}</p>
+
       <button
         v-if="!readonly"
         class="w-full py-2.5 rounded-xl bg-garden-primary text-white font-semibold text-sm
@@ -79,10 +81,10 @@
 </template>
 
 <script setup>
-import { sysPath } from '@/composables/useSystemId'
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
+import { ref, reactive, computed } from 'vue'
 import { db }                                     from '@/firebase'
-import { ref as dbRef, set, onValue }             from 'firebase/database'
+import { ref as dbRef, set, onValue, off }        from 'firebase/database'
 import { logActivity }                            from '@/composables/useActivityLog'
 
 const props = defineProps({
@@ -107,8 +109,7 @@ const days = reactive({ sun: false, mon: true, tue: false, wed: true, thu: false
 const scheduleLoaded = ref(false)
 const scheduleSaving = ref(false)
 const daysError       = ref('')
-
-let unsubSchedule = null
+const saveError       = ref('')
 
 const pad = (n) => n.toString().padStart(2, '0')
 
@@ -118,8 +119,13 @@ const crossesMidnight = computed(() => {
   return (sh * 60 + sm) > (eh * 60 + em)
 })
 
-onMounted(() => {
-  unsubSchedule = onValue(dbRef(db, sysPath('config/fert_schedule')), (snapshot) => {
+// Starts once the unit is known (see watchSystem). Without a unit the card stays
+// in its loading look and Save is disabled, and the error line says why.
+watchSystem(() => {
+  scheduleLoaded.value = false
+  saveError.value = ''
+  const r = dbRef(db, sysPath('config/fert_schedule'))
+  const cb = onValue(r, (snapshot) => {
     const v = snapshot.val()
     if (v) {
       startTime.value = `${pad(v.startHour ?? 6)}:${pad(v.startMinute ?? 0)}`
@@ -127,16 +133,13 @@ onMounted(() => {
       if (v.days) Object.assign(days, v.days)
     }
     scheduleLoaded.value = true
-  })
-
-})
-
-onUnmounted(() => {
-  if (unsubSchedule) unsubSchedule()
-})
+  }, () => { saveError.value = 'Could not read the schedule. Check the connection.' })
+  return () => off(r, 'value', cb)
+}, () => { saveError.value = NO_UNIT_MESSAGE })
 
 async function saveSchedule() {
   daysError.value = ''
+  saveError.value = ''
   if (!Object.values(days).some(Boolean)) {
     daysError.value = 'Select at least one day.'
     return
@@ -160,7 +163,7 @@ async function saveSchedule() {
     )
   } catch (err) {
     console.error('Failed to save fertilizer schedule:', err)
-    alert('Failed to save fertilizer schedule. Check console for errors.')
+    saveError.value = 'The schedule could not be saved. Check the connection and try again.'
   } finally {
     scheduleSaving.value = false
   }

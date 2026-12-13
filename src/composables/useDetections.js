@@ -9,7 +9,7 @@ import { ref, computed, onUnmounted } from 'vue'
 import { db } from '@/firebase'
 import { validateCropFruits } from '@/security/validator'
 import { CROPS } from '@/composables/useSensorData'
-import { sysPath } from '@/composables/useSystemId'
+import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { useMiniPcStatus } from '@/composables/useMiniPcStatus'
 
 export const DETECTION_CROPS = CROPS.map(({ crop, label, emoji, climate }) => ({
@@ -38,43 +38,47 @@ const blankCrop = () => ({ fruits: [], loading: true, error: null })
 export function useDetections() {
   const crops = ref(Object.fromEntries(DETECTION_CROPS.map(c => [c.id, blankCrop()])))
   const now = ref(Date.now())
-  const unsubs = []
-
   const tick = setInterval(() => { now.value = Date.now() }, 30000)
 
-  import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
-    DETECTION_CROPS.forEach(({ id }) => {
-      const r = dbRef(db, sysPath(`detections/${id}`))
-      const cb = onValue(
-        r,
-        (snap) => {
-          const raw = snap.val()
-          if (raw === null) {
-            crops.value = { ...crops.value, [id]: { fruits: [], loading: false, error: null } }
-            return
-          }
-          const { fruits, skipped } = validateCropFruits(raw)
-          crops.value = {
-            ...crops.value,
-            [id]: {
-              fruits,
-              loading: false,
-              error: fruits.length === 0 && skipped > 0 ? 'Fruit records could not be read.' : null,
-            },
-          }
-        },
-        () => {
-          crops.value = { ...crops.value, [id]: { fruits: [], loading: false, error: 'Connection error.' } }
-        },
-      )
-      unsubs.push(() => off(r, 'value', cb))
+  watchSystem(() => {
+    crops.value = Object.fromEntries(DETECTION_CROPS.map(c => [c.id, blankCrop()]))
+    let cancelled = false
+    const unsubs = []
+    import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
+      if (cancelled) return
+      DETECTION_CROPS.forEach(({ id }) => {
+        const r = dbRef(db, sysPath(`detections/${id}`))
+        const cb = onValue(
+          r,
+          (snap) => {
+            const raw = snap.val()
+            if (raw === null) {
+              crops.value = { ...crops.value, [id]: { fruits: [], loading: false, error: null } }
+              return
+            }
+            const { fruits, skipped } = validateCropFruits(raw)
+            crops.value = {
+              ...crops.value,
+              [id]: {
+                fruits,
+                loading: false,
+                error: fruits.length === 0 && skipped > 0 ? 'Fruit records could not be read.' : null,
+              },
+            }
+          },
+          () => {
+            crops.value = { ...crops.value, [id]: { fruits: [], loading: false, error: 'Connection error.' } }
+          },
+        )
+        unsubs.push(() => off(r, 'value', cb))
+      })
     })
+    return () => { cancelled = true; unsubs.forEach(fn => fn()) }
+  }, () => {
+    crops.value = Object.fromEntries(DETECTION_CROPS.map(c => [c.id, { fruits: [], loading: false, error: NO_UNIT_MESSAGE }]))
   })
 
-  onUnmounted(() => {
-    clearInterval(tick)
-    unsubs.forEach(fn => fn())
-  })
+  onUnmounted(() => clearInterval(tick))
 
   // Heartbeat: one shared listener (useMiniPcStatus), down after 1 hour without it.
   const { miniPc } = useMiniPcStatus()

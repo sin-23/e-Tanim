@@ -10,7 +10,7 @@
 // harvest_check with three fields: resolution, resolvedBy, resolvedAt. The
 // resolution is shared across accounts and stays in the list as a record
 // (decision log item 51). "Read" state is per browser (localStorage).
-import { sysPath } from '@/composables/useSystemId'
+import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { ref as dbRef, onValue as onDbValue, off as offDb, update as dbUpdate } from 'firebase/database'
 import { db } from '@/firebase'
@@ -57,7 +57,6 @@ export function useNotifications() {
   const lastSeen = ref(readLastSeen())
   const now = ref(Date.now())
   const busyId = ref(null)   // id of the notification being resolved or undone
-  let unsub = null
   const nowTimer = setInterval(() => { now.value = Date.now() }, 30000)
 
   // Current state of the fruit behind each harvest_check, keyed 'crop/fruitId'.
@@ -95,41 +94,48 @@ export function useNotifications() {
     { immediate: true },
   )
 
-  import('firebase/database').then(({ ref: dbRef, query, limitToLast, onValue, off }) => {
-    // Push keys are chronological, so limitToLast returns the newest entries.
-    const q = query(dbRef(db, sysPath('notifications')), limitToLast(MAX_NOTIFICATIONS))
-    const cb = onValue(
-      q,
-      (snap) => {
-        const list = []
-        snap.forEach((child) => {
-          const res = validateNotificationPayload(child.val())
-          if (res.ok) list.push({ id: child.key, ...res.data })
-        })
-        list.sort((a, b) => b.createdAt - a.createdAt)
-        items.value = list
-        // Forget dismissed ids that have scrolled out of the newest-N window.
-        if (list.length > 0) {
-          const live = new Set(list.map(n => n.id))
-          const kept = dismissedIds.value.filter(id => live.has(id))
-          if (kept.length !== dismissedIds.value.length) {
-            dismissedIds.value = kept
-            writeDismissed(kept)
+  watchSystem(() => {
+    loading.value = true
+    error.value = null
+    let cancelled = false
+    let unsub = null
+    import('firebase/database').then(({ ref: dbRef, query, limitToLast, onValue, off }) => {
+      if (cancelled) return
+      // Push keys are chronological, so limitToLast returns the newest entries.
+      const q = query(dbRef(db, sysPath('notifications')), limitToLast(MAX_NOTIFICATIONS))
+      const cb = onValue(
+        q,
+        (snap) => {
+          const list = []
+          snap.forEach((child) => {
+            const res = validateNotificationPayload(child.val())
+            if (res.ok) list.push({ id: child.key, ...res.data })
+          })
+          list.sort((a, b) => b.createdAt - a.createdAt)
+          items.value = list
+          // Forget dismissed ids that have scrolled out of the newest-N window.
+          if (list.length > 0) {
+            const live = new Set(list.map(n => n.id))
+            const kept = dismissedIds.value.filter(id => live.has(id))
+            if (kept.length !== dismissedIds.value.length) {
+              dismissedIds.value = kept
+              writeDismissed(kept)
+            }
           }
-        }
-        loading.value = false
-        error.value = null
-      },
-      () => {
-        loading.value = false
-        error.value = 'Connection error.'
-      },
-    )
-    unsub = () => off(q, 'value', cb)
-  })
+          loading.value = false
+          error.value = null
+        },
+        () => {
+          loading.value = false
+          error.value = 'Connection error.'
+        },
+      )
+      unsub = () => off(q, 'value', cb)
+    })
+    return () => { cancelled = true; if (unsub) unsub() }
+  }, () => { items.value = []; loading.value = false; error.value = NO_UNIT_MESSAGE })
 
   onUnmounted(() => {
-    if (unsub) unsub()
     clearInterval(nowTimer)
     for (const off of fruitUnsubs.values()) off()
     fruitUnsubs.clear()

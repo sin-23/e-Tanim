@@ -11,7 +11,7 @@
 // prefix is added here, the same way sysPath() does for the database.
 import { ref, onUnmounted } from 'vue'
 import { db, storage } from '@/firebase'
-import { sysPath, systemId } from '@/composables/useSystemId'
+import { sysPath, systemId, watchSystem } from '@/composables/useSystemId'
 
 // Provisional (checklist 13.8). A request older than this counts as timed out.
 export const REQUEST_TIMEOUT_MS = 15 * 60 * 1000
@@ -42,33 +42,38 @@ export async function loadSnapshotUrl(framePath) {
 export function useFrameRequests() {
   const byPath = ref({})
   const loaded = ref(false)
-  let stop = () => {}
-
-  import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
-    const r = dbRef(db, sysPath('frame_requests'))
-    const cb = onValue(
-      r,
-      (snap) => {
-        const map = {}
-        const raw = snap.val()
-        if (raw && typeof raw === 'object') {
-          for (const [id, rec] of Object.entries(raw)) {
-            if (!rec || typeof rec.framePath !== 'string' || typeof rec.requestedAt !== 'number') continue
-            // keep the newest request per image
-            if (!map[rec.framePath] || map[rec.framePath].requestedAt < rec.requestedAt) {
-              map[rec.framePath] = { id, requestedAt: rec.requestedAt }
+  watchSystem(() => {
+    byPath.value = {}
+    loaded.value = false
+    let cancelled = false
+    let stop = () => {}
+    import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
+      if (cancelled) return
+      const r = dbRef(db, sysPath('frame_requests'))
+      const cb = onValue(
+        r,
+        (snap) => {
+          const map = {}
+          const raw = snap.val()
+          if (raw && typeof raw === 'object') {
+            for (const [id, rec] of Object.entries(raw)) {
+              if (!rec || typeof rec.framePath !== 'string' || typeof rec.requestedAt !== 'number') continue
+              // keep the newest request per image
+              if (!map[rec.framePath] || map[rec.framePath].requestedAt < rec.requestedAt) {
+                map[rec.framePath] = { id, requestedAt: rec.requestedAt }
+              }
             }
           }
-        }
-        byPath.value = map
-        loaded.value = true
-      },
-      () => { loaded.value = true },
-    )
-    stop = () => off(r, 'value', cb)
-  })
+          byPath.value = map
+          loaded.value = true
+        },
+        () => { loaded.value = true },
+      )
+      stop = () => off(r, 'value', cb)
+    })
+    return () => { cancelled = true; stop() }
+  }, () => { byPath.value = {}; loaded.value = true })
 
-  onUnmounted(() => stop())
   return { requestsByPath: byPath, requestsLoaded: loaded }
 }
 

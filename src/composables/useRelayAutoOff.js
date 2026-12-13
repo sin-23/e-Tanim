@@ -12,8 +12,8 @@
 // long as the browser tab stays open. It's the single source of truth for
 // actually turning relays off; RelayControl.vue's local countdown is only
 // there to render a live "MM:SS" display for whoever is looking at it.
-import { sysPath } from '@/composables/useSystemId'
-import { ref as dbRef, onValue, get, update, runTransaction } from 'firebase/database'
+import { sysPath, watchSystem } from '@/composables/useSystemId'
+import { ref as dbRef, onValue, off, get, update, runTransaction } from 'firebase/database'
 import { db } from '@/firebase'
 import { logActivity } from './useActivityLog'
 
@@ -77,8 +77,9 @@ async function turnOffExpiredRelay(path) {
 function watchRelay(path) {
   const offAtPath = `${path}_off_at`
   let expiryTimer = null
+  const relayRef = dbRef(db, sysPath(path))
 
-  onValue(dbRef(db, sysPath(path)), async (snapshot) => {
+  const cb = onValue(relayRef, async (snapshot) => {
     if (expiryTimer) {
       clearTimeout(expiryTimer)
       expiryTimer = null
@@ -101,13 +102,24 @@ function watchRelay(path) {
     } catch (err) {
       console.error(`Relay auto-off watcher: failed to read ${offAtPath}:`, err)
     }
+  }, (err) => {
+    console.error(`Relay auto-off watcher: cannot read ${path}:`, err)
   })
+
+  return () => {
+    if (expiryTimer) clearTimeout(expiryTimer)
+    off(relayRef, 'value', cb)
+  }
 }
 
 // Call once (e.g. from App.vue after the user is authenticated). Safe to
-// call multiple times — only the first call actually attaches listeners.
+// call multiple times: only the first call attaches the watcher. The listeners start
+// when the account's unit is known and restart if it changes.
 export function startRelayAutoOffWatcher() {
   if (started) return
   started = true
-  RELAY_PATHS.forEach(watchRelay)
+  watchSystem(() => {
+    const stops = RELAY_PATHS.map(watchRelay)
+    return () => stops.forEach(fn => fn())
+  })
 }

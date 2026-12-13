@@ -3,8 +3,8 @@
 // Live reservoir levels from RTDB `reservoirs/{water|fertilizer}`.
 // Written by the ESP32 (level sensors, 5 s read, upload on change + 60 s
 // heartbeat); the dashboard only reads.
-import { sysPath } from '@/composables/useSystemId'
-import { ref, computed, onUnmounted } from 'vue'
+import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
+import { ref, computed } from 'vue'
 import { db } from '@/firebase'
 import { validateReservoirPayload, RESERVOIR_LOW_PCT } from '@/security/validator'
 import { logActivity } from '@/composables/useActivityLog'
@@ -27,48 +27,51 @@ const blank = () => ({ levelPct: null, low: false, updatedAt: null, loading: tru
 export function useReservoirs() {
   const state = ref({ water: blank(), fertilizer: blank() })
   const lowPct = ref({ water: RESERVOIR_LOW_PCT, fertilizer: RESERVOIR_LOW_PCT })
-  const unsubs = []
+  const noUnit = () => ({ ...blank(), loading: false, error: NO_UNIT_MESSAGE })
 
-  import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
-    // User-adjustable low-level alert thresholds (fall back to 30% when unset/invalid).
-    const tRef = dbRef(db, sysPath('config/reservoir_low'))
-    const tCb = onValue(tRef, (snap) => {
-      const raw = snap.val() ?? {}
-      const pick = (v) => (typeof v === 'number' && isFinite(v) && v >= RESERVOIR_LOW_MIN && v <= RESERVOIR_LOW_MAX)
-        ? v : RESERVOIR_LOW_PCT
-      lowPct.value = { water: pick(raw.water), fertilizer: pick(raw.fertilizer) }
-    }, () => {})
-    unsubs.push(() => off(tRef, 'value', tCb))
+  watchSystem(() => {
+    state.value = { water: blank(), fertilizer: blank() }
+    let cancelled = false
+    const unsubs = []
+    import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
+      if (cancelled) return
+      // User-adjustable low-level alert thresholds (fall back to 30% when unset/invalid).
+      const tRef = dbRef(db, sysPath('config/reservoir_low'))
+      const tCb = onValue(tRef, (snap) => {
+        const raw = snap.val() ?? {}
+        const pick = (v) => (typeof v === 'number' && isFinite(v) && v >= RESERVOIR_LOW_MIN && v <= RESERVOIR_LOW_MAX)
+          ? v : RESERVOIR_LOW_PCT
+        lowPct.value = { water: pick(raw.water), fertilizer: pick(raw.fertilizer) }
+      }, () => {})
+      unsubs.push(() => off(tRef, 'value', tCb))
 
-    RESERVOIRS.forEach(({ id }) => {
-      const r = dbRef(db, sysPath(`reservoirs/${id}`))
-      const cb = onValue(
-        r,
-        (snap) => {
-          const raw = snap.val()
-          if (raw === null) {
-            state.value = { ...state.value, [id]: { ...blank(), loading: false, error: 'No data yet.' } }
-            return
-          }
-          const res = validateReservoirPayload(raw)
-          state.value = {
-            ...state.value,
-            [id]: res.ok
-              ? { ...res.data, loading: false, error: null }
-              : { ...blank(), loading: false, error: res.error },
-          }
-        },
-        () => {
-          state.value = { ...state.value, [id]: { ...blank(), loading: false, error: 'Connection error.' } }
-        },
-      )
-      unsubs.push(() => off(r, 'value', cb))
+      RESERVOIRS.forEach(({ id }) => {
+        const r = dbRef(db, sysPath(`reservoirs/${id}`))
+        const cb = onValue(
+          r,
+          (snap) => {
+            const raw = snap.val()
+            if (raw === null) {
+              state.value = { ...state.value, [id]: { ...blank(), loading: false, error: 'No data yet.' } }
+              return
+            }
+            const res = validateReservoirPayload(raw)
+            state.value = {
+              ...state.value,
+              [id]: res.ok
+                ? { ...res.data, loading: false, error: null }
+                : { ...blank(), loading: false, error: res.error },
+            }
+          },
+          () => {
+            state.value = { ...state.value, [id]: { ...blank(), loading: false, error: 'Connection error.' } }
+          },
+        )
+        unsubs.push(() => off(r, 'value', cb))
+      })
     })
-  })
-
-  onUnmounted(() => {
-    unsubs.forEach(fn => fn())
-  })
+    return () => { cancelled = true; unsubs.forEach(fn => fn()) }
+  }, () => { state.value = { water: noUnit(), fertilizer: noUnit() } })
 
   // `low` is recomputed here against the user's threshold whenever a level is
   // known, so changing the setting takes effect on the dashboard immediately

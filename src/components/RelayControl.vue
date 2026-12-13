@@ -267,8 +267,8 @@
 </template>
 
 <script setup>
-import { sysPath } from '@/composables/useSystemId'
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { sysPath, watchSystem } from '@/composables/useSystemId'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import ThresholdField from '@/components/ThresholdField.vue'
 import ThresholdSettingsModal from '@/components/ThresholdSettingsModal.vue'
@@ -396,7 +396,6 @@ const tempOffDisplay = computed({
   set: (value) => { editThresholds.value.tempOff = displayToCelsius(value) },
 })
 
-let unsubscribe    = null
 let countdownTimer = null
 
 // Computed
@@ -669,13 +668,12 @@ async function resumeCountdownFromServer() {
   startCountdown(totalSeconds.value > 0 ? totalSeconds.value : 30)
 }
 
-onMounted(() => {
-  if (props.showThresholdSettings) {
-    loadThresholds()
-  }
+// Starts once the unit is known (see watchSystem); the relay stays off-looking until then.
+watchSystem(() => {
+  if (props.showThresholdSettings) loadThresholds()
 
   const controlRef = dbRef(db, sysPath(props.controlPath))
-  unsubscribe = onValue(controlRef, (snapshot) => {
+  const cb = onValue(controlRef, (snapshot) => {
     const val  = snapshot.val()
     relayOn.value = val === true
 
@@ -687,11 +685,11 @@ onMounted(() => {
       clearInterval(countdownTimer)
       countdown.value = 0
     }
-  })
+  }, (err) => { console.error(`Cannot read ${props.controlPath}:`, err) })
+  return () => off(controlRef, 'value', cb)
 })
 
 onUnmounted(() => {
-  if (unsubscribe)    unsubscribe()
   if (countdownTimer) clearInterval(countdownTimer)
 })
 </script>

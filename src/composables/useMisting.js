@@ -12,7 +12,7 @@
 // when highland temperature is at or above tempOn OR humidity is at or below
 // humidityOn (an earlier Group5 flowchart wording used AND with high humidity;
 // that wording is superseded).
-import { sysPath } from '@/composables/useSystemId'
+import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { ref, computed, onUnmounted } from 'vue'
 import { db } from '@/firebase'
 import { validateSensorPayload } from '@/security/validator'
@@ -37,45 +37,49 @@ export function useMisting() {
   const sensorErr  = ref(null)
   const loading    = ref(true)
   const now        = ref(Date.now())
-  const unsubs     = []
 
   const tick = setInterval(() => { now.value = Date.now() }, 1000)
 
-  import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
-    const watch = (path, handler) => {
-      const r = dbRef(db, sysPath(path))
-      const cb = onValue(r, handler, () => {})
-      unsubs.push(() => off(r, 'value', cb))
-    }
-
-    watch('control/relay_mist', (s) => { manualOn.value = s.val() === true; loading.value = false })
-    watch('control/relay_mist_off_at', (s) => {
-      const v = s.val()
-      offAt.value = typeof v === 'number' && v > 0 ? v : null
-    })
-
-    watch('config/misting', (s) => {
-      const raw = s.val()
-      if (raw && inRange(raw.tempOn, TEMP_RANGE) && inRange(raw.humidityOn, HUM_RANGE)) {
-        config.value = { tempOn: raw.tempOn, humidityOn: raw.humidityOn }
-        configFrom.value = 'database'
-      } else {
-        config.value = { ...MISTING_DEFAULTS }
-        configFrom.value = 'default'
+  watchSystem(() => {
+    loading.value = true
+    sensorErr.value = null
+    let cancelled = false
+    const unsubs = []
+    import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
+      if (cancelled) return
+      const watch = (path, handler) => {
+        const r = dbRef(db, sysPath(path))
+        const cb = onValue(r, handler, () => {})
+        unsubs.push(() => off(r, 'value', cb))
       }
-    })
 
-    watch('sensors/highland', (s) => {
-      const res = validateSensorPayload(s.val(), 'highland')
-      if (res.ok) { sensors.value = res.data; sensorErr.value = null }
-      else        { sensors.value = null;     sensorErr.value = res.error }
-    })
-  })
+      watch('control/relay_mist', (s) => { manualOn.value = s.val() === true; loading.value = false })
+      watch('control/relay_mist_off_at', (s) => {
+        const v = s.val()
+        offAt.value = typeof v === 'number' && v > 0 ? v : null
+      })
 
-  onUnmounted(() => {
-    clearInterval(tick)
-    unsubs.forEach(fn => fn())
-  })
+      watch('config/misting', (s) => {
+        const raw = s.val()
+        if (raw && inRange(raw.tempOn, TEMP_RANGE) && inRange(raw.humidityOn, HUM_RANGE)) {
+          config.value = { tempOn: raw.tempOn, humidityOn: raw.humidityOn }
+          configFrom.value = 'database'
+        } else {
+          config.value = { ...MISTING_DEFAULTS }
+          configFrom.value = 'default'
+        }
+      })
+
+      watch('sensors/highland', (s) => {
+        const res = validateSensorPayload(s.val(), 'highland')
+        if (res.ok) { sensors.value = res.data; sensorErr.value = null }
+        else        { sensors.value = null;     sensorErr.value = res.error }
+      })
+    })
+    return () => { cancelled = true; unsubs.forEach(fn => fn()) }
+  }, () => { loading.value = false; sensors.value = null; sensorErr.value = NO_UNIT_MESSAGE })
+
+  onUnmounted(() => clearInterval(tick))
 
   const sensorStale = computed(() =>
     !sensors.value || sensors.value.updatedAt === null ||

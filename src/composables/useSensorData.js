@@ -5,7 +5,7 @@
 //   Lowland  = tomato (lowland-t) + eggplant (lowland-e)  -> readings averaged
 //   Highland = bell pepper (highland)
 // Irrigation is a per-zone VPD-gated soil-moisture state machine (decision log items 1-2).
-import { sysPath } from '@/composables/useSystemId'
+import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { ref, computed, onUnmounted }                          from 'vue'
 import { db, isDemoMode }                                      from '@/firebase'
 import { validateSensorPayload }                               from '@/security/validator'
@@ -161,45 +161,55 @@ export function useSensorData() {
       unsubscribers.push(() => clearInterval(timer))
     })
   } else {
-    import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
-      CROPS.forEach((c) => {
-        // Rate limit: max 5 connection attempts per node per 15 min
-        const rlKey = `firebase-connect-${c.nodeId}`
-        const rl    = checkRateLimit(rlKey)
-        if (!rl.allowed) {
-          nodes.value[c.nodeId] = {
-            loading: false, sensors: emptySensors(),
-            error: `Too many connection attempts. Retry in ${formatResetTime(rl.resetAt)}.`,
-          }
-          return
-        }
-
-        const sensorRef = dbRef(db, sysPath(`sensors/${c.nodeId}`))
-        const unsubscribe = onValue(
-          sensorRef,
-          (snapshot) => {
-            const result = validateSensorPayload(snapshot.val(), c.nodeId)
-            if (!result.ok) {
-              nodes.value[c.nodeId] = { loading: false, sensors: emptySensors(), error: result.error }
-              return
-            }
-            resetRateLimit(rlKey)
-            nodes.value[c.nodeId] = { loading: false, error: null, sensors: result.data }
-          },
-          () => {
-            // Never surface raw Firebase errors — they can expose project info
+    const stopWatching = watchSystem(() => {
+      CROPS.forEach(c => { nodes.value[c.nodeId] = { loading: true, error: null, sensors: emptySensors() } })
+      let cancelled = false
+      const unsubs = []
+      import('firebase/database').then(({ ref: dbRef, onValue, off }) => {
+        if (cancelled) return
+        CROPS.forEach((c) => {
+          // Rate limit: max 5 connection attempts per node per 15 min
+          const rlKey = `firebase-connect-${c.nodeId}`
+          const rl    = checkRateLimit(rlKey)
+          if (!rl.allowed) {
             nodes.value[c.nodeId] = {
-              loading: false, sensors: emptySensors(), error: 'Unable to reach sensor. Check connection.',
+              loading: false, sensors: emptySensors(),
+              error: `Too many connection attempts. Retry in ${formatResetTime(rl.resetAt)}.`,
             }
+            return
           }
-        )
-        unsubscribers.push(() => off(sensorRef, 'value', unsubscribe))
+
+          const sensorRef = dbRef(db, sysPath(`sensors/${c.nodeId}`))
+          const unsubscribe = onValue(
+            sensorRef,
+            (snapshot) => {
+              const result = validateSensorPayload(snapshot.val(), c.nodeId)
+              if (!result.ok) {
+                nodes.value[c.nodeId] = { loading: false, sensors: emptySensors(), error: result.error }
+                return
+              }
+              resetRateLimit(rlKey)
+              nodes.value[c.nodeId] = { loading: false, error: null, sensors: result.data }
+            },
+            () => {
+              // Never surface raw Firebase errors — they can expose project info
+              nodes.value[c.nodeId] = {
+                loading: false, sensors: emptySensors(), error: 'Unable to reach sensor. Check connection.',
+              }
+            }
+          )
+          unsubs.push(() => off(sensorRef, 'value', unsubscribe))
+        })
       })
+      return () => { cancelled = true; unsubs.forEach(fn => fn()) }
+    }, () => {
+      CROPS.forEach(c => { nodes.value[c.nodeId] = { loading: false, sensors: emptySensors(), error: NO_UNIT_MESSAGE } })
     })
+    unsubscribers.push(stopWatching)
   }
 
   onUnmounted(() => unsubscribers.forEach(fn => fn()))
 
   const zones = computed(() => ZONE_META.map(meta => buildZone(meta, nodes.value)))
   return { zones, isDemoMode }
-}
+} 
