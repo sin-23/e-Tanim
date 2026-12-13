@@ -119,35 +119,19 @@
           ".read": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
           "relay_lowland": {
             ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
-            ".validate": "newData.isBoolean()"
-          },
-          "relay_lowland_off_at": {
-            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isBoolean() && (newData.val() === false || (newData.parent().child('relay_lowland_seconds').isNumber() && newData.parent().child('relay_lowland_seconds').val() >= 10 && newData.parent().child('relay_lowland_seconds').val() <= 30 && newData.parent().child('relay_lowland_at').val() === now))"
           },
           "relay_highland": {
             ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
-            ".validate": "newData.isBoolean()"
-          },
-          "relay_highland_off_at": {
-            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isBoolean() && (newData.val() === false || (newData.parent().child('relay_highland_seconds').isNumber() && newData.parent().child('relay_highland_seconds').val() >= 10 && newData.parent().child('relay_highland_seconds').val() <= 30 && newData.parent().child('relay_highland_at').val() === now))"
           },
           "relay_fert": {
             ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
-            ".validate": "newData.isBoolean()"
-          },
-          "relay_fert_off_at": {
-            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isBoolean() && (newData.val() === false || (newData.parent().child('relay_fert_seconds').isNumber() && newData.parent().child('relay_fert_seconds').val() >= 10 && newData.parent().child('relay_fert_seconds').val() <= 30 && newData.parent().child('relay_fert_at').val() === now))"
           },
           "relay_mist": {
             ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
-            ".validate": "newData.isBoolean()"
-          },
-          "relay_mist_off_at": {
-            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
-            ".validate": "newData.isNumber() && newData.val() > 0"
+            ".validate": "newData.isBoolean() && (newData.val() === false || (newData.parent().child('relay_mist_seconds').isNumber() && newData.parent().child('relay_mist_seconds').val() >= 10 && newData.parent().child('relay_mist_seconds').val() <= 30 && newData.parent().child('relay_mist_at').val() === now))"
           },
           "clear_fault_lowland": {
             ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
@@ -160,6 +144,38 @@
           "clear_fault_mist": {
             ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
             ".validate": "newData.isBoolean()"
+          },
+          "relay_lowland_seconds": {
+            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 10 && newData.val() <= 30"
+          },
+          "relay_lowland_at": {
+            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "relay_highland_seconds": {
+            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 10 && newData.val() <= 30"
+          },
+          "relay_highland_at": {
+            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "relay_fert_seconds": {
+            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 10 && newData.val() <= 30"
+          },
+          "relay_fert_at": {
+            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "relay_mist_seconds": {
+            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 10 && newData.val() <= 30"
+          },
+          "relay_mist_at": {
+            ".write": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
+            ".validate": "newData.isNumber() && newData.val() === now"
           }
         },
         "config": {

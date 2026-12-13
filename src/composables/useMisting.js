@@ -1,7 +1,7 @@
 // src/composables/useMisting.js
 //
 // Read-only status for the highland misting circuit.
-//   control/relay_mist (+ _off_at)  manual override flag written by the dashboard
+//   control/relay_mist (+ _seconds, _at)  manual override flag written by the dashboard
 //   config/misting                  { tempOn (C), humidityOn (%) } user thresholds
 //   sensors/highland                 highland (bell pepper) DHT22 reading
 //
@@ -16,6 +16,7 @@ import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId
 import { ref, computed, onUnmounted } from 'vue'
 import { db } from '@/firebase'
 import { validateSensorPayload } from '@/security/validator'
+import { runRemainingMs, startServerTime } from '@/composables/useServerTime'
 import { inRange, MIST_TEMP_RANGE, MIST_HUM_RANGE } from '@/utils/configRanges'
 
 // PROVISIONAL. Keep in sync with RelayControl.vue (pump 4) and the firmware.
@@ -26,8 +27,10 @@ export const SENSOR_STALE_MS = 60 * 1000
 
 
 export function useMisting() {
+  startServerTime()
   const manualOn   = ref(false)
-  const offAt      = ref(null)
+  const runSeconds = ref(null)   // control/relay_mist_seconds
+  const runAt      = ref(null)   // control/relay_mist_at (server time, ms)
   const config     = ref({ ...MISTING_DEFAULTS })
   const configFrom = ref('default')            // 'default' | 'database'
   const sensors    = ref(null)                 // { temperature, humidity, updatedAt } | null
@@ -51,10 +54,8 @@ export function useMisting() {
       }
 
       watch('control/relay_mist', (s) => { manualOn.value = s.val() === true; loading.value = false })
-      watch('control/relay_mist_off_at', (s) => {
-        const v = s.val()
-        offAt.value = typeof v === 'number' && v > 0 ? v : null
-      })
+      watch('control/relay_mist_seconds', (s) => { runSeconds.value = typeof s.val() === 'number' ? s.val() : null })
+      watch('control/relay_mist_at',      (s) => { runAt.value = typeof s.val() === 'number' ? s.val() : null })
 
       watch('config/misting', (s) => {
         const raw = s.val()
@@ -94,7 +95,8 @@ export function useMisting() {
 
   // Seconds left on a timed manual run (null when untimed).
   const manualRemainingS = computed(() =>
-    manualOn.value && offAt.value ? Math.max(0, Math.ceil((offAt.value - now.value) / 1000)) : null
+    manualOn.value && runRemainingMs(runAt.value, runSeconds.value, now.value) !== null
+      ? Math.max(0, Math.ceil(runRemainingMs(runAt.value, runSeconds.value, now.value) / 1000)) : null
   )
 
   return {

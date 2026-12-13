@@ -210,7 +210,7 @@ function vpdStatus(vpd) {
 
 // ── Live relay state (read-only summary — feeds the System Controls cards;
 // actual logging happens at the point of action — see RelayControl.vue,
-// useRelayAutoOff.js, and FertScheduleCard.vue). ─────────────────────────────
+// and FertScheduleCard.vue). ─────────────────────────────
 const RELAY_CIRCUITS = [
   { id: 1, path: 'control/relay_lowland' },
   { id: 2, path: 'control/relay_highland' },

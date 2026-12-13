@@ -69,6 +69,8 @@
           </div>
         </div>
 
+        <p v-else role="status" class="my-auto text-xs text-garden-dim text-center leading-snug">Run time is up. Waiting for the unit to confirm it stopped.</p>
+
         <!-- Locked while running: turning OFF is never blocked -->
         <div
           v-if="locked"
@@ -114,32 +116,18 @@
         <!-- Duration inputs (my-auto: extra card height is split evenly above/below) -->
         <div class="my-auto min-h-[4.75rem]">
           <div class="text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-2">Duration</div>
-          <div class="flex items-center gap-2">
-            <div class="flex items-center gap-1.5 flex-1">
-              <input
-                v-model.number="inputMinutes"
-                type="number" min="0" max="99" placeholder="0"
-                :disabled="locked"
-                class="w-full px-3 py-2.5 rounded-xl border border-garden-border text-center text-lg font-mono
-                       text-garden-text bg-garden-void focus:outline-none focus:ring-2 transition
-                       disabled:opacity-60 disabled:cursor-not-allowed"
-                :class="variant.focus"
-              />
-              <span class="text-xs font-bold text-garden-dim flex-shrink-0">MIN</span>
-            </div>
-            <span class="text-xl text-garden-dim flex-shrink-0">:</span>
-            <div class="flex items-center gap-1.5 flex-1">
-              <input
-                v-model.number="inputSeconds"
-                type="number" min="0" max="59" placeholder="0"
-                :disabled="locked"
-                class="w-full px-3 py-2.5 rounded-xl border border-garden-border text-center text-lg font-mono
-                       text-garden-text bg-garden-void focus:outline-none focus:ring-2 transition
-                       disabled:opacity-60 disabled:cursor-not-allowed"
-                :class="variant.focus"
-              />
-              <span class="text-xs font-bold text-garden-dim flex-shrink-0">SEC</span>
-            </div>
+          <div class="flex items-center gap-1.5">
+            <input
+              v-model.number="inputSeconds"
+              type="number" inputmode="numeric" step="1" :min="RUN_SECONDS_RANGE.min" :max="RUN_SECONDS_RANGE.max"
+              :disabled="locked" aria-label="Run length in seconds"
+              :aria-invalid="durationError ? 'true' : 'false'"
+              class="w-full px-3 py-2.5 rounded-xl border border-garden-border text-center text-lg font-mono
+                     text-garden-text bg-garden-void focus:outline-none focus:ring-2 transition
+                     disabled:opacity-60 disabled:cursor-not-allowed"
+              :class="variant.focus"
+            />
+            <span class="text-xs font-bold text-garden-dim flex-shrink-0">SEC</span>
           </div>
           <span v-if="durationError" class="block text-[0.75rem] text-garden-danger mt-1.5">{{ durationError }}</span>
         </div>
@@ -290,11 +278,11 @@ import BaseModal from '@/components/BaseModal.vue'
 import ThresholdField from '@/components/ThresholdField.vue'
 import ThresholdSettingsModal from '@/components/ThresholdSettingsModal.vue'
 import { db }                                     from '@/firebase'
-import { ref as dbRef, set, update, onValue, get, off } from 'firebase/database'
+import { ref as dbRef, set, update, onValue, get, off, serverTimestamp } from 'firebase/database'
 import { logActivity } from '@/composables/useActivityLog'
-import { expireRelay } from '@/composables/useRelayAutoOff'
+import { startServerTime, runRemainingMs } from '@/composables/useServerTime'
 import { useTempUnit } from '@/composables/useTempUnit'
-import { inRange, MOISTURE_RANGE, VPD_RANGE, MIST_TEMP_RANGE, MIST_HUM_RANGE } from '@/utils/configRanges'
+import { inRange, RUN_SECONDS_RANGE, MOISTURE_RANGE, VPD_RANGE, MIST_TEMP_RANGE, MIST_HUM_RANGE } from '@/utils/configRanges'
 
 const { unitLabel, celsiusToDisplay, displayToCelsius } = useTempUnit()
 
@@ -401,7 +389,6 @@ const accent = computed(() => variant.value.accent)
 // State
 const relayOn          = ref(false)
 const loading          = ref(false)
-const inputMinutes     = ref(0)
 const inputSeconds     = ref(30)
 const countdown        = ref(0)
 const durationError    = ref('')
@@ -455,9 +442,7 @@ const formattedCountdown = computed(() => {
   return `${m}:${s}`
 })
 
-const totalSeconds = computed(() =>
-  (inputMinutes.value || 0) * 60 + (inputSeconds.value || 0)
-)
+const totalSeconds = computed(() => inputSeconds.value)
 
 function updateSensorValues() {
   sensorValues.value = {
@@ -491,13 +476,20 @@ function checkUnfavorableConditions() {
 // auto-off at. Written alongside the relay boolean so that any component
 // instance (even a fresh mount after page navigation) can compute the
 // true remaining time instead of restarting the countdown from scratch.
-const offAtPath = computed(() => `${props.controlPath}_off_at`)
+const secondsPath = computed(() => `${props.controlPath}_seconds`)
+const atPath      = computed(() => `${props.controlPath}_at`)
 
-async function writeRelay(value, offAt = null) {
+// Turning ON writes the flag, the run length and the server time in one update;
+// the rules refuse an ON without all three. The unit times the run itself and
+// writes the flag back to false. Turning OFF writes only the flag.
+async function writeRelay(value, seconds = null) {
   try {
-    await update(dbRef(db), {
-      [sysPath(props.controlPath)]: value,
-      [sysPath(offAtPath.value)]:   value ? offAt : null,
+    await update(dbRef(db), value ? {
+      [sysPath(props.controlPath)]: true,
+      [sysPath(secondsPath.value)]: seconds,
+      [sysPath(atPath.value)]:      serverTimestamp(),
+    } : {
+      [sysPath(props.controlPath)]: false,
     })
     return true
   } catch (err) {
@@ -623,22 +615,16 @@ function startCountdown(seconds) {
   clearInterval(countdownTimer)
   countdown.value = seconds
 
-  countdownTimer = setInterval(async () => {
+  countdownTimer = setInterval(() => {
     countdown.value--
-    if (countdown.value <= 0) {
-      clearInterval(countdownTimer)
-      loading.value = true
-      await expireRelay(props.controlPath)   // turns off and logs once, even if the app-level watcher fires too
-      loading.value = false
-    }
+    if (countdown.value <= 0) clearInterval(countdownTimer)   // the unit clears the flag when the run ends
   }, 1000)
 }
 
 async function turnOnRelay() {
   if (props.locked) return   // interlock: never start a pump on a low reservoir
   loading.value = true
-  const offAt   = Date.now() + totalSeconds.value * 1000
-  const ok      = await writeRelay(true, offAt)
+  const ok      = await writeRelay(true, totalSeconds.value)
   loading.value = false
   if (ok) {
     startCountdown(totalSeconds.value)
@@ -668,8 +654,9 @@ async function handleClick() {
 
   if (!relayOn.value) {
     if (props.locked) return
-    if (totalSeconds.value <= 0) {
-      durationError.value = 'Set a duration greater than 0.'
+    const secs = totalSeconds.value
+    if (!Number.isInteger(secs) || !inRange(secs, RUN_SECONDS_RANGE)) {
+      durationError.value = `Use a whole number from ${RUN_SECONDS_RANGE.min} to ${RUN_SECONDS_RANGE.max} seconds.`
       return
     }
     if (props.showThresholdSettings && checkUnfavorableConditions()) {
@@ -693,31 +680,20 @@ async function handleClick() {
 // remaining time — rather than restarting it from the duration inputs.
 async function resumeCountdownFromServer() {
   try {
-    const snap  = await get(dbRef(db, sysPath(offAtPath.value)))
-    const offAt = snap.exists() ? snap.val() : null
-
-    if (typeof offAt === 'number') {
-      const remainingMs = offAt - Date.now()
-      if (remainingMs > 0) {
-        startCountdown(Math.ceil(remainingMs / 1000))
-        return
-      }
-      // Timer already expired while we were away — turn the relay off now.
-      loading.value = true
-      await writeRelay(false)
-      loading.value = false
-      return
-    }
+    const [secSnap, atSnap] = await Promise.all([
+      get(dbRef(db, sysPath(secondsPath.value))),
+      get(dbRef(db, sysPath(atPath.value))),
+    ])
+    const left = runRemainingMs(atSnap.val(), secSnap.val())
+    if (left !== null && left > 0) startCountdown(Math.ceil(left / 1000))
   } catch (err) {
     console.error(`Failed to resume countdown for ${props.controlPath}:`, err)
   }
-
-  // No off-at on record (e.g. relay was flipped on outside the app) —
-  // fall back to a best-effort countdown using the current duration inputs.
-  startCountdown(totalSeconds.value > 0 ? totalSeconds.value : 30)
 }
 
 // Starts once the unit is known (see watchSystem); the relay stays off-looking until then.
+startServerTime()
+
 watchSystem(() => {
   if (props.showThresholdSettings) loadThresholds()
 

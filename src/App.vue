@@ -62,14 +62,13 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppNavBar from '@/components/AppNavBar.vue'
 import SidebarNav from '@/components/SidebarNav.vue'
 import { isConfigured } from '@/firebase'
-import { currentUser, loggingOut } from '@/auth/useAuth'
+import { loggingOut } from '@/auth/useAuth'
 import { isNavigating } from '@/router'
-import { startRelayAutoOffWatcher } from '@/composables/useRelayAutoOff'
 
 const route = useRoute()
 
@@ -82,9 +81,4 @@ const showNav = computed(() =>
 
 const sidebarOpen = ref(false)
 
-// Relay auto-off writes need an authenticated user (see database.rules.json),
-// so the watcher only starts once someone is signed in.
-watch(currentUser, (user) => {
-  if (user) startRelayAutoOffWatcher()
-}, { immediate: true })
 </script>
