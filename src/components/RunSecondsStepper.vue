@@ -1,6 +1,6 @@
 <template>
   <div>
-    <label :for="id" class="block text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-2">{{ label }}</label>
+    <label :for="id" class="block text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">{{ label }}</label>
     <div class="flex items-center gap-1.5">
       <button
         v-for="b in buttons" :key="b.dir" type="button"
@@ -9,17 +9,20 @@
         @pointerdown="press($event, b.dir)" @pointerup="release" @pointerleave="release" @pointercancel="release"
         @click="keyClick($event, b.dir)" @contextmenu.prevent
       >{{ b.text }}</button>
+      <div class="relative order-2 min-w-0 flex-1">
       <input
         :id="id" ref="input" :value="modelValue" type="number" inputmode="numeric" step="1" :min="min" :max="max"
-        :disabled="disabled" :aria-invalid="invalid ? 'true' : 'false'" :aria-describedby="`${id}-hint`"
-        class="order-2 min-w-0 w-full h-11 px-2 rounded-xl border text-center text-lg font-mono text-garden-text bg-garden-void
+        :disabled="disabled" :aria-invalid="invalid ? 'true' : 'false'" :aria-describedby="invalid ? `${id}-hint` : undefined"
+        class="w-full h-11 pl-2 pr-9 rounded-xl border text-center text-lg font-mono text-garden-text bg-garden-void
                focus:outline-none focus:ring-2 focus:ring-garden-primary/20 disabled:opacity-60 [appearance:textfield]
                [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         :class="invalid ? 'border-garden-danger' : 'border-garden-border'"
         @input="onInput" @keydown.up.prevent="step(1)" @keydown.down.prevent="step(-1)" @keydown.enter.prevent
       />
+        <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-garden-dim" aria-hidden="true">sec</span>
+      </div>
     </div>
-    <p :id="`${id}-hint`" class="text-[0.75rem] leading-4 mt-1.5" :class="invalid ? 'text-garden-danger' : 'text-garden-dim'">
+    <p v-if="invalid" :id="`${id}-hint`" role="alert" class="text-[0.75rem] leading-4 mt-1.5 text-garden-danger">
       Use a whole number from {{ min }} to {{ max }} seconds.
     </p>
   </div>

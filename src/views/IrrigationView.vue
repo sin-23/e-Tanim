@@ -65,7 +65,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-primary))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
           Pump Override Controls
         </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <RelayControl
             :current-moisture="lowland?.sensors.moisture ?? null"
             :current-temperature="lowland?.sensors.temperature ?? null"
@@ -147,7 +147,7 @@
     <!-- ───────────────── FERTILIZATION ───────────────── -->
     <div v-else-if="tab === 'fertilization'" class="space-y-4">
       <!-- Titles sit inside the cards (no outside labels, no icons) -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         <FertScheduleCard :readonly="false" :schedule-active="fertScheduleActive || fertPumpOn" />
 
         <RelayControl
@@ -167,7 +167,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <!-- Highland sensor detail, read from the same useMisting() composable
              MistingStatusCard already uses. Title sits inside the card, no icon. -->
-        <div class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm p-4">
+        <div class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm p-4 flex flex-col">
           <div class="flex items-center justify-between gap-2 mb-3">
             <h3 class="text-sm font-semibold text-garden-text">Highland Sensor</h3>
             <span
@@ -184,8 +184,8 @@
             <div class="h-24 rounded-2xl bg-garden-border animate-pulse" />
           </div>
 
-          <div v-else class="grid grid-cols-2 gap-3">
-            <div class="p-4 rounded-2xl bg-garden-base border border-garden-border text-center">
+          <div v-else class="grid grid-cols-2 gap-3 flex-1">
+            <div class="p-4 rounded-2xl bg-garden-base border border-garden-border text-center flex flex-col justify-center">
               <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Temperature</div>
               <div class="text-2xl font-mono" :style="{ color: statusColor(misting.sensors.value?.temperature ?? null, 'highland', 'temperature') }">
                 {{ tempDisplay !== null ? `${tempDisplay}${unitLabel}` : '—' }}
@@ -197,7 +197,7 @@
               </div>
             </div>
 
-            <div class="p-4 rounded-2xl bg-garden-base border border-garden-border text-center">
+            <div class="p-4 rounded-2xl bg-garden-base border border-garden-border text-center flex flex-col justify-center">
               <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Humidity</div>
               <div class="text-2xl font-mono" :style="{ color: statusColor(misting.sensors.value?.humidity ?? null, 'highland', 'humidity') }">
                 {{ humidityDisplay ?? '—' }}
@@ -221,6 +221,7 @@
           :lock-reason="WATER_LOCK_TEXT"
           :fault="faults.misting"
           clear-fault-path="control/clear_fault_mist"
+          class="lg:max-h-[24rem]"
           title="Highland Misting"
           :show-threshold-settings="true"
           :pump-number="4"

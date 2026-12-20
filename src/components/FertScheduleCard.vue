@@ -28,11 +28,11 @@
                      disabled:opacity-60"
             />
           </div>
-          <RunSecondsStepper ref="stepper" v-model="durationSec" label="Run for (seconds)" :disabled="readonly" />
+          <RunSecondsStepper ref="stepper" v-model="durationSec" :disabled="readonly" />
         </div>
         <div v-else class="space-y-3">
           <div class="h-[3.75rem] rounded-xl border border-garden-border bg-garden-void animate-pulse" />
-          <div class="h-[5.75rem] rounded-xl border border-garden-border bg-garden-void animate-pulse" />
+          <div class="h-[4.25rem] rounded-xl border border-garden-border bg-garden-void animate-pulse" />
         </div>
         <p v-if="scheduleLoaded && legacyWindow" class="text-[0.75rem] text-garden-dim mt-1.5">Saved schedule: {{ legacyWindow }}. Save to switch to a timed run.</p>
         <p v-else-if="scheduleLoaded && summary" class="text-[0.75rem] text-garden-dim mt-1.5">{{ summary }}</p>

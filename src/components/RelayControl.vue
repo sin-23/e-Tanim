@@ -25,17 +25,16 @@
     class="bg-garden-surface rounded-2xl border shadow-sm overflow-hidden flex flex-col transition-colors"
     :class="locked ? 'border-garden-danger ring-1 ring-garden-danger/40' : 'border-garden-border'"
   >
-    <!-- flex-1 + flex-col so the body fills the card when it is stretched to match a taller neighbour;
-         the action button is pinned to the bottom with mt-auto -->
+    <!-- Content stacks from the top and the action button sits at the bottom, so a card that a
+         grid row stretches (misting) fills up neatly; where the card is not stretched it is
+         only as tall as its content -->
     <div :class="[variant.pad, 'flex-1 flex flex-col']">
       <!-- Header (labels follow the Figma design per control type) -->
-      <div class="flex items-center justify-between mb-4 gap-2">
+      <div class="flex items-center justify-between mb-3 gap-2">
         <!-- Irrigation zones (the zone name is needed here: both zones share one outside label) -->
-        <div v-if="variant.kind === 'irrigation'" class="flex items-center gap-2 min-w-0">
-          <span class="text-lg">{{ variant.emoji }}</span>
-          <div class="min-w-0">
-            <div class="text-sm font-semibold text-garden-text truncate">{{ variant.heading }}</div>
-          </div>
+        <div v-if="variant.kind === 'irrigation'" class="flex items-center gap-1.5 min-w-0">
+          <span class="text-lg leading-none" aria-hidden="true">{{ variant.emoji }}</span>
+          <h3 class="text-sm font-semibold text-garden-text truncate">{{ variant.heading }}</h3>
         </div>
         <!-- Fertilizer / misting: title inside the card, no icon -->
         <div v-else class="min-w-0">
@@ -59,7 +58,7 @@
 
       <!-- ── FORCED ON body ─────────────────────────────────────────────── -->
       <div v-if="relayOn" class="flex-1 flex flex-col gap-4">
-        <div class="my-auto flex flex-col justify-center min-h-[5.75rem]">
+        <div class="flex flex-col justify-center min-h-[4.25rem]">
           <template v-if="leftMs > 0">
             <div class="flex items-baseline justify-between gap-2 mb-2 text-garden-good-ink">
               <span class="text-sm font-bold">Pump running</span>
@@ -109,7 +108,7 @@
 
         <!-- Turn OFF button -->
         <button
-          class="w-full py-3 rounded-xl text-white font-extrabold text-sm transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          class="mt-auto w-full py-3 rounded-xl text-white font-extrabold text-sm transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           :class="variant.offBtn"
           @click="handleClick"
         >
@@ -119,13 +118,11 @@
 
       <!-- ── Idle body ───────────────────────────────────────────────────── -->
       <div v-else class="flex-1 flex flex-col gap-4">
-        <div class="my-auto">
-          <RunSecondsStepper ref="stepper" v-model="inputSeconds" :disabled="locked" />
-        </div>
+        <RunSecondsStepper ref="stepper" v-model="inputSeconds" :disabled="locked" />
 
         <!-- Locked: a clearly different, explained state instead of the ON button.
              aria-disabled (not disabled) keeps it focusable so the reason is reachable. -->
-        <div v-if="locked">
+        <div v-if="locked" class="mt-auto">
           <button
             type="button"
             aria-disabled="true"
@@ -144,7 +141,7 @@
         <!-- Turn ON button -->
         <button
           v-else
-          class="w-full py-3 rounded-xl font-extrabold text-sm text-white transition-colors shadow-sm
+          class="mt-auto w-full py-3 rounded-xl font-extrabold text-sm text-white transition-colors shadow-sm
                  disabled:opacity-40 disabled:cursor-not-allowed"
           :style="{ backgroundColor: accent }"
           :disabled="loading"
