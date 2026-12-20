@@ -59,17 +59,24 @@
 
       <!-- ── FORCED ON body ─────────────────────────────────────────────── -->
       <div v-if="relayOn" class="flex-1 flex flex-col gap-4">
-        <!-- Countdown -->
-        <div v-if="countdown > 0" class="my-auto flex flex-col items-center justify-center min-h-[4.75rem] py-2 rounded-xl border" :class="variant.countdownBox">
-          <div class="text-[0.75rem] font-bold tracking-widest uppercase mb-1" :class="variant.countdownLabel">
-            Auto-Off In
-          </div>
-          <div class="text-3xl leading-9 font-extrabold font-mono tracking-tight" :class="variant.countdownText">
-            {{ formattedCountdown }}
-          </div>
+        <div class="my-auto flex flex-col justify-center min-h-[5.75rem]">
+          <template v-if="leftMs > 0">
+            <div class="flex items-baseline justify-between gap-2 mb-2 text-garden-good-ink">
+              <span class="text-sm font-bold">Pump running</span>
+              <span class="text-2xl font-extrabold font-mono">{{ secondsLeft }} s left</span>
+            </div>
+            <div
+              role="progressbar" aria-label="Run time left" aria-valuemin="0" :aria-valuemax="runSeconds"
+              :aria-valuenow="secondsLeft" :aria-valuetext="`${secondsLeft} seconds left`"
+              class="h-2 rounded-full bg-garden-border overflow-hidden"
+            >
+              <div class="h-full bg-garden-good" :style="{ width: `${barPercent}%` }" />
+            </div>
+          </template>
+          <p v-else class="text-sm text-garden-text text-center leading-snug">
+            {{ unconfirmed ? UNCONFIRMED_TEXT : TIME_UP_TEXT }}
+          </p>
         </div>
-
-        <p v-else role="status" class="my-auto text-xs text-garden-dim text-center leading-snug">Run time is up. Waiting for the unit to confirm it stopped.</p>
 
         <!-- Locked while running: turning OFF is never blocked -->
         <div
@@ -103,33 +110,17 @@
         <!-- Turn OFF button -->
         <button
           class="w-full py-3 rounded-xl text-white font-extrabold text-sm transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-          :class="[variant.offBtn, countdown > 0 ? '' : 'mt-auto']"
-          :disabled="loading"
+          :class="variant.offBtn"
           @click="handleClick"
         >
-          {{ loading ? 'Sending…' : variant.offLabel }}
+          {{ variant.offLabel }}
         </button>
       </div>
 
       <!-- ── Idle body ───────────────────────────────────────────────────── -->
       <div v-else class="flex-1 flex flex-col gap-4">
-        <!-- Duration inputs (my-auto: extra card height is split evenly above/below) -->
-        <div class="my-auto min-h-[4.75rem]">
-          <div class="text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-2">Duration</div>
-          <div class="flex items-center gap-1.5">
-            <input
-              v-model.number="inputSeconds"
-              type="number" inputmode="numeric" step="1" :min="RUN_SECONDS_RANGE.min" :max="RUN_SECONDS_RANGE.max"
-              :disabled="locked" aria-label="Run length in seconds"
-              :aria-invalid="durationError ? 'true' : 'false'"
-              class="w-full px-3 py-2.5 rounded-xl border border-garden-border text-center text-lg font-mono
-                     text-garden-text bg-garden-void focus:outline-none focus:ring-2 transition
-                     disabled:opacity-60 disabled:cursor-not-allowed"
-              :class="variant.focus"
-            />
-            <span class="text-xs font-bold text-garden-dim flex-shrink-0">SEC</span>
-          </div>
-          <span v-if="durationError" class="block text-[0.75rem] text-garden-danger mt-1.5">{{ durationError }}</span>
+        <div class="my-auto">
+          <RunSecondsStepper ref="stepper" v-model="inputSeconds" :disabled="locked" />
         </div>
 
         <!-- Locked: a clearly different, explained state instead of the ON button.
@@ -163,6 +154,8 @@
         </button>
       </div>
     </div>
+
+    <p role="status" class="sr-only">{{ announcement }}</p>
 
     <!-- Warning Modal -->
     <BaseModal
@@ -275,6 +268,7 @@
 import { sysPath, watchSystem } from '@/composables/useSystemId'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
+import RunSecondsStepper from '@/components/RunSecondsStepper.vue'
 import ThresholdField from '@/components/ThresholdField.vue'
 import ThresholdSettingsModal from '@/components/ThresholdSettingsModal.vue'
 import { db }                                     from '@/firebase'
@@ -354,10 +348,7 @@ const IRRIGATION_LOOK = {
   kind: 'irrigation', pad: 'p-4', eyebrow: 'Irrigation Zone',
   gearTitle: 'Adjust zone thresholds',
   onLabel: '▶ Turn Relay ON', offLabel: 'Turn Relay OFF',
-  countdownBox: 'bg-garden-good/10 border-garden-good/40',
-  countdownLabel: 'text-garden-good/70', countdownText: 'text-garden-good',
   offBtn: 'bg-slate-600 hover:bg-slate-700',
-  focus: 'focus:border-garden-primary focus:ring-garden-primary/20',
 }
 const VARIANTS = {
   1: { ...IRRIGATION_LOOK, accent: 'rgb(var(--garden-primary))', emoji: '🍅🍆', heading: 'Lowland Zone' },
@@ -366,19 +357,13 @@ const VARIANTS = {
     kind: 'fert', pad: 'p-4', accent: 'rgb(var(--garden-primary))',
     heading: 'Pump Override Controls', subtitle: 'Manual relay control',
     onLabel: '▶ Turn Relay ON', offLabel: 'Turn Relay OFF',
-    countdownBox: 'bg-garden-good/10 border-garden-good/40',
-    countdownLabel: 'text-garden-good/70', countdownText: 'text-garden-good',
     offBtn: 'bg-slate-600 hover:bg-slate-700',
-    focus: 'focus:border-garden-primary focus:ring-garden-primary/20',
   },
   4: {
     kind: 'mist', pad: 'p-4', accent: 'rgb(var(--garden-primary))',
     heading: 'Pump Override Controls', gearTitle: 'Adjust misting thresholds',
     onLabel: '▶ Start Misting', offLabel: 'Stop Misting',
-    countdownBox: 'bg-garden-good/10 border-garden-good/40',
-    countdownLabel: 'text-garden-good/70', countdownText: 'text-garden-good',
     offBtn: 'bg-slate-600 hover:bg-slate-700',
-    focus: 'focus:border-garden-primary focus:ring-garden-primary/20',
   },
 }
 const variant = computed(() => VARIANTS[props.pumpNumber] ?? VARIANTS[1])
@@ -390,8 +375,7 @@ const accent = computed(() => variant.value.accent)
 const relayOn          = ref(false)
 const loading          = ref(false)
 const inputSeconds     = ref(30)
-const countdown        = ref(0)
-const durationError    = ref('')
+const stepper          = ref(null)
 const showWarningModal = ref(false)
 const showSettings     = ref(false)
 const warningReasons   = ref({ overWet: false, notNeeded: false })
@@ -433,16 +417,48 @@ const tempOffDisplay = computed({
   set: (value) => { editThresholds.value.tempOff = displayToCelsius(value) },
 })
 
-let countdownTimer = null
+// ── Running state, all on the server clock ───────────────────────────────
+// The unit times the run and writes the flag back to false. That write is the
+// only confirmation the run ended, so the card waits for it.
+const UNCONFIRMED_AFTER_MS = 15000
+const TIME_UP_TEXT = 'Time is up. Waiting for the unit to confirm it stopped.'
+const UNCONFIRMED_TEXT = 'The unit has not confirmed. Press Turn off to clear the run.'
 
-// Computed
-const formattedCountdown = computed(() => {
-  const m = Math.floor(countdown.value / 60).toString().padStart(2, '0')
-  const s = (countdown.value % 60).toString().padStart(2, '0')
-  return `${m}:${s}`
+const runSeconds = ref(null)
+const runAt      = ref(null)
+const now        = ref(Date.now())
+let onSince = 0            // used only if the flag is on with no run details
+let ticker  = null
+
+const leftMs = computed(() => {
+  return runRemainingMs(runAt.value, runSeconds.value, now.value) ?? 0
+})
+const secondsLeft = computed(() => Math.min(runSeconds.value ?? 0, Math.ceil(Math.max(0, leftMs.value) / 1000)))
+const barPercent  = computed(() => runSeconds.value ? Math.min(100, Math.max(0, leftMs.value / (runSeconds.value * 10))) : 0)
+const unconfirmed = computed(() => {
+  const known = runRemainingMs(runAt.value, runSeconds.value, now.value)
+  const overdue = known === null ? now.value - onSince : -known
+  return overdue >= UNCONFIRMED_AFTER_MS
 })
 
-const totalSeconds = computed(() => inputSeconds.value)
+// One hidden status line: start, 10 s left, time up, not confirmed, stop. Never every second.
+const announcement = ref('')
+watch([relayOn, leftMs, unconfirmed], ([on, left, late], [wasOn, wasLeft, wasLate]) => {
+  if (!on) { if (wasOn) announcement.value = 'Pump stopped.'; return }
+  if (late && (!wasLate || !wasOn)) announcement.value = UNCONFIRMED_TEXT
+  else if (left > 0 && (!wasOn || wasLeft <= 0)) announcement.value = 'Pump running.'
+  else if (left > 0 && left <= 10000 && wasLeft > 10000) announcement.value = '10 seconds left.'
+  else if (left <= 0 && wasLeft > 0) announcement.value = TIME_UP_TEXT
+})
+
+function setRunning(on) {
+  if (on === relayOn.value) return
+  now.value = Date.now()
+  onSince = now.value
+  relayOn.value = on
+  clearInterval(ticker)
+  if (on) ticker = setInterval(() => { now.value = Date.now() }, 200)
+}
 
 function updateSensorValues() {
   sensorValues.value = {
@@ -472,10 +488,6 @@ function checkUnfavorableConditions() {
   return overWet || notNeeded
 }
 
-// Companion path that stores the epoch-ms timestamp this relay should
-// auto-off at. Written alongside the relay boolean so that any component
-// instance (even a fresh mount after page navigation) can compute the
-// true remaining time instead of restarting the countdown from scratch.
 const secondsPath = computed(() => `${props.controlPath}_seconds`)
 const atPath      = computed(() => `${props.controlPath}_at`)
 
@@ -611,24 +623,14 @@ function restoreDefaults() {
   saveError.value = ''
 }
 
-function startCountdown(seconds) {
-  clearInterval(countdownTimer)
-  countdown.value = seconds
-
-  countdownTimer = setInterval(() => {
-    countdown.value--
-    if (countdown.value <= 0) clearInterval(countdownTimer)   // the unit clears the flag when the run ends
-  }, 1000)
-}
-
 async function turnOnRelay() {
   if (props.locked) return   // interlock: never start a pump on a low reservoir
   loading.value = true
-  const ok      = await writeRelay(true, totalSeconds.value)
+  const secs    = inputSeconds.value
+  const ok      = await writeRelay(true, secs)
   loading.value = false
   if (ok) {
-    startCountdown(totalSeconds.value)
-    logActivity(`${props.title} manually turned ON for ${formattedCountdown.value}`, '#22c55e', 'relay', { category: logCategory.value, manual: true })
+    logActivity(`${props.title} manually turned ON for ${secs} s`, '#22c55e', 'relay', { category: logCategory.value, manual: true })
   }
 }
 
@@ -650,13 +652,11 @@ function closeSettings() {
 }
 
 async function handleClick() {
-  durationError.value = ''
-
   if (!relayOn.value) {
     if (props.locked) return
-    const secs = totalSeconds.value
+    const secs = inputSeconds.value
     if (!Number.isInteger(secs) || !inRange(secs, RUN_SECONDS_RANGE)) {
-      durationError.value = `Use a whole number from ${RUN_SECONDS_RANGE.min} to ${RUN_SECONDS_RANGE.max} seconds.`
+      stepper.value?.focus()   // the field already shows the error
       return
     }
     if (props.showThresholdSettings && checkUnfavorableConditions()) {
@@ -665,29 +665,11 @@ async function handleClick() {
     }
     await turnOnRelay()
   } else {
-    clearInterval(countdownTimer)
-    countdown.value = 0
-    loading.value   = true
-    await writeRelay(false)
-    loading.value   = false
-    logActivity(`${props.title} manually turned OFF`, '#94a3b8', 'relay', { category: logCategory.value, manual: true })
-  }
-}
-
-// When the relay is ON but this component instance has no local timer
-// running (fresh mount, page navigation, tab reopened), fetch the shared
-// off-at timestamp from Firebase and resume the countdown from the true
-// remaining time — rather than restarting it from the duration inputs.
-async function resumeCountdownFromServer() {
-  try {
-    const [secSnap, atSnap] = await Promise.all([
-      get(dbRef(db, sysPath(secondsPath.value))),
-      get(dbRef(db, sysPath(atPath.value))),
-    ])
-    const left = runRemainingMs(atSnap.val(), secSnap.val())
-    if (left !== null && left > 0) startCountdown(Math.ceil(left / 1000))
-  } catch (err) {
-    console.error(`Failed to resume countdown for ${props.controlPath}:`, err)
+    // Never disabled: an offline write does not resolve, and Turn off must stay usable.
+    loading.value = false
+    if (await writeRelay(false)) {
+      logActivity(`${props.title} manually turned OFF`, '#94a3b8', 'relay', { category: logCategory.value, manual: true })
+    }
   }
 }
 
@@ -697,24 +679,18 @@ startServerTime()
 watchSystem(() => {
   if (props.showThresholdSettings) loadThresholds()
 
-  const controlRef = dbRef(db, sysPath(props.controlPath))
-  const cb = onValue(controlRef, (snapshot) => {
-    const val  = snapshot.val()
-    relayOn.value = val === true
-
-    if (relayOn.value && countdown.value <= 0) {
-      resumeCountdownFromServer()
-    }
-
-    if (!relayOn.value && countdownTimer) {
-      clearInterval(countdownTimer)
-      countdown.value = 0
-    }
-  }, (err) => { console.error(`Cannot read ${props.controlPath}:`, err) })
-  return () => off(controlRef, 'value', cb)
+  const listen = (path, onData) => onValue(
+    dbRef(db, sysPath(path)),
+    (snapshot) => onData(snapshot.val()),
+    (err) => { console.error(`Cannot read ${path}:`, err) },
+  )
+  const stops = [
+    listen(secondsPath.value, (v) => { runSeconds.value = v }),
+    listen(atPath.value,      (v) => { runAt.value = v }),
+    listen(props.controlPath, (v) => setRunning(v === true)),
+  ]
+  return () => { stops.forEach((stop) => stop()); setRunning(false) }
 })
 
-onUnmounted(() => {
-  if (countdownTimer) clearInterval(countdownTimer)
-})
+onUnmounted(() => clearInterval(ticker))
 </script>

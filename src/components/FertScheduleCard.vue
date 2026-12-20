@@ -18,7 +18,7 @@
 
       <!-- Start time and run length -->
       <div>
-        <div v-if="scheduleLoaded" class="grid grid-cols-2 gap-2">
+        <div v-if="scheduleLoaded" class="space-y-3">
           <div>
             <label :for="`${uid}-start`" class="block text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">Start time</label>
             <input
@@ -28,25 +28,13 @@
                      disabled:opacity-60"
             />
           </div>
-          <div>
-            <label :for="`${uid}-dur`" class="block text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">Run for (seconds)</label>
-            <input
-              :id="`${uid}-dur`" v-model.number="durationSec" type="number" inputmode="numeric" step="1"
-              :min="FERT_SECONDS_RANGE.min" :max="FERT_SECONDS_RANGE.max" :disabled="readonly"
-              :aria-invalid="durationError ? 'true' : 'false'" :aria-describedby="durationError ? `${uid}-dur-err` : undefined"
-              class="w-full min-w-0 px-2.5 py-2 rounded-xl border font-mono text-sm text-garden-text
-                     bg-garden-void focus:outline-none focus:ring-2 transition disabled:opacity-60"
-              :class="durationError ? 'border-garden-danger focus:ring-garden-danger/30' : 'border-garden-border focus:border-garden-primary focus:ring-garden-primary/30'"
-              @blur="durationTouched = true"
-            />
-          </div>
+          <RunSecondsStepper ref="stepper" v-model="durationSec" label="Run for (seconds)" :disabled="readonly" />
         </div>
-        <div v-else class="grid grid-cols-2 gap-2">
-          <div class="h-[2.25rem] mt-5 rounded-xl border border-garden-border bg-garden-void animate-pulse" />
-          <div class="h-[2.25rem] mt-5 rounded-xl border border-garden-border bg-garden-void animate-pulse" />
+        <div v-else class="space-y-3">
+          <div class="h-[3.75rem] rounded-xl border border-garden-border bg-garden-void animate-pulse" />
+          <div class="h-[5.75rem] rounded-xl border border-garden-border bg-garden-void animate-pulse" />
         </div>
-        <p v-if="scheduleLoaded && durationError" :id="`${uid}-dur-err`" role="alert" class="text-[0.75rem] text-garden-danger mt-1.5">{{ durationError }}</p>
-        <p v-else-if="scheduleLoaded && legacyWindow" class="text-[0.75rem] text-garden-dim mt-1.5">Saved schedule: {{ legacyWindow }}. Save to switch to a timed run.</p>
+        <p v-if="scheduleLoaded && legacyWindow" class="text-[0.75rem] text-garden-dim mt-1.5">Saved schedule: {{ legacyWindow }}. Save to switch to a timed run.</p>
         <p v-else-if="scheduleLoaded && summary" class="text-[0.75rem] text-garden-dim mt-1.5">{{ summary }}</p>
       </div>
 
@@ -95,6 +83,7 @@ import { db }                                     from '@/firebase'
 import { ref as dbRef, set, onValue, off }        from 'firebase/database'
 import { logActivity }                            from '@/composables/useActivityLog'
 import { inRange, FERT_SECONDS_RANGE }           from '@/utils/configRanges'
+import RunSecondsStepper                          from '@/components/RunSecondsStepper.vue'
 
 const uid = `fert-${Math.random().toString(36).slice(2, 8)}`
 
@@ -116,7 +105,7 @@ const dayList = [
 
 const startTime = ref('06:00')
 const durationSec = ref(20)
-const durationTouched = ref(false)
+const stepper = ref(null)
 const legacyWindow = ref('')   // set while the stored schedule still has an end time
 const days = reactive({ sun: false, mon: true, tue: false, wed: true, thu: false, fri: true, sat: false })
 const scheduleLoaded = ref(false)
@@ -126,18 +115,11 @@ const saveError       = ref('')
 
 const pad = (n) => n.toString().padStart(2, '0')
 
-const durationError = computed(() => {
-  const v = durationSec.value
-  if (!(durationTouched.value || attempted.value)) return ''
-  if (typeof v !== 'number' || !Number.isInteger(v)) return 'Enter a whole number of seconds.'
-  if (!inRange(v, FERT_SECONDS_RANGE)) return `Use a value from ${FERT_SECONDS_RANGE.min} to ${FERT_SECONDS_RANGE.max} seconds.`
-  return ''
-})
-const attempted = ref(false)
+const validDuration = () => Number.isInteger(durationSec.value) && inRange(durationSec.value, FERT_SECONDS_RANGE)
 
 const summary = computed(() => {
   const picked = dayList.map(d => d.key).filter(k => days[k])
-  if (!picked.length || !startTime.value || !inRange(durationSec.value, FERT_SECONDS_RANGE)) return ''
+  if (!picked.length || !startTime.value || !validDuration()) return ''
   const names = { sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' }
   return `Runs ${durationSec.value} s at ${startTime.value} on ${picked.map(k => names[k]).join(', ')}`
 })
@@ -164,8 +146,10 @@ watchSystem(() => {
 async function saveSchedule() {
   daysError.value = ''
   saveError.value = ''
-  attempted.value = true
-  if (durationError.value) return
+  if (!validDuration()) {
+    stepper.value?.focus()   // the field already shows the error
+    return
+  }
   if (!Object.values(days).some(Boolean)) {
     daysError.value = 'Select at least one day.'
     return
