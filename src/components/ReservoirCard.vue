@@ -34,6 +34,9 @@
       </div>
 
       <p v-if="r.error" class="mt-2 text-[0.75rem] text-garden-dim">{{ r.error }}</p>
+      <p v-else-if="r.sensorFault" class="mt-2 text-[0.75rem] font-semibold" :style="{ color: COLORS.danger }">
+        Sensor not reading.
+      </p>
       <p v-else-if="r.low" class="mt-2 text-[0.75rem] font-semibold" :style="{ color: COLORS.danger }">
         Low level. Refill soon.
       </p>
@@ -98,6 +101,7 @@
         <div class="mt-3 flex items-center justify-between text-[0.75rem] pt-3 border-t border-garden-border">
           <p class="text-[0.75rem]" :style="r.low ? { color: COLORS.danger, fontWeight: 600 } : {}" :class="!r.low ? 'text-garden-dim' : ''">
             <template v-if="r.error">{{ r.error }}</template>
+            <template v-else-if="r.sensorFault">Sensor not reading.</template>
             <template v-else-if="r.low">Low level. Refill soon.</template>
             <template v-else>Reservoir levels sufficient for continued use.</template>
           </p>
@@ -235,12 +239,14 @@ function gaugeColor(r) {
 
 function badgeText(r) {
   if (r.loading) return 'SYNCING'
+  if (!r.error && r.sensorFault) return 'NOT READING'
   if (r.error || r.levelPct === null) return 'NO DATA'
   if (r.low) return 'LOW'
   return 'SUFFICIENT'
 }
 
 function badgeTone(r) {
+  if (!r.loading && !r.error && r.sensorFault) return 'danger'
   if (r.loading || r.error || r.levelPct === null) return 'neutral'
   return r.low ? 'danger' : 'good'
 }

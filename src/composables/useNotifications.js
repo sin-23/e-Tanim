@@ -2,6 +2,7 @@
 //
 // Alerts from RTDB `notifications/{notificationId}`.
 //   reservoir_low  - written by the ESP32 when a tank is at or below 30%
+//   reservoir_sensor - written by the ESP32 when a tank locks from failed reads
 //   harvest_ready  - written by the Mini PC when a ripe crop is detected
 //   harvest_check  - written by the Mini PC one hour after the user marked a
 //                    fruit harvested and it was seen again (carries crop,
@@ -25,6 +26,7 @@ const DISMISSED_KEY = 'etanim:notifications:dismissed'
 
 export const NOTIFICATION_META = {
   reservoir_low: { label: 'Low reservoir', emoji: '🛢️', tone: 'danger' },
+  reservoir_sensor: { label: 'Tank sensor not reading', emoji: '⚠️', tone: 'danger' },
   harvest_ready: { label: 'Ready to harvest', emoji: '📷', tone: 'good' },
   harvest_check: { label: 'Harvest check', emoji: '🔎', tone: 'warn' },
 }

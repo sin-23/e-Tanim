@@ -86,7 +86,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-0.5" aria-hidden="true">
             <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <p class="text-xs font-bold leading-snug">{{ faultLocked ? 'Fault: checks failed. Pump locked.' : 'Reservoir low. Pump locked.' }}</p>
+          <p class="text-xs font-bold leading-snug">{{ faultLocked ? 'Fault: checks failed. Pump locked.' : tankFault ? 'Tank sensor not reading. Pump locked.' : 'Reservoir low. Pump locked.' }}</p>
         </div>
 
         <!-- Fault detail and the only way to clear it -->
@@ -134,7 +134,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
-            LOCKED · {{ faultLocked ? 'Fault' : 'Reservoir low' }}
+            LOCKED · {{ faultLocked ? 'Fault' : tankFault ? 'Tank sensor' : 'Reservoir low' }}
           </button>
         </div>
 
@@ -292,6 +292,7 @@ const props = defineProps({
   // locked state. Turning OFF is never blocked. Set by the page from useReservoirs.
   locked:                { type: Boolean, default: false },
   lockReason:            { type: String, default: '' },
+  tankFault:             { type: Boolean, default: false },
   // Zone fault from status/faults (useFaults) and the control node that clears it.
   fault:                 { type: Object, default: null },
   clearFaultPath:        { type: String, default: '' },

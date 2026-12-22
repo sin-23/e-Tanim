@@ -17,7 +17,7 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-danger))" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <span class="sr-only">(locked, reservoir low)</span>
+          <span class="sr-only">(locked, reservoir)</span>
         </template>
       </button>
     </div>
@@ -75,6 +75,7 @@
             controlPath="control/relay_lowland"
             :locked="waterLow || !!faults.lowland?.locked"
             :lock-reason="WATER_LOCK_TEXT"
+            :tank-fault="waterFault"
             :fault="faults.lowland"
             clear-fault-path="control/clear_fault_lowland"
             title="Lowland Irrigation (Tomato, Eggplant)"
@@ -90,6 +91,7 @@
             controlPath="control/relay_highland"
             :locked="waterLow || !!faults.highland?.locked"
             :lock-reason="WATER_LOCK_TEXT"
+            :tank-fault="waterFault"
             :fault="faults.highland"
             clear-fault-path="control/clear_fault_highland"
             title="Highland Irrigation (Bell Pepper)"
@@ -155,6 +157,7 @@
           controlPath="control/relay_fert"
           :locked="fertLow || irrigationFault"
           :lock-reason="fertLow ? FERT_LOCK_TEXT : FERT_FAULT_TEXT"
+          :tank-fault="fertSensorFault"
           title="Fertilization"
           :show-threshold-settings="false"
           :pump-number="3"
@@ -219,6 +222,7 @@
           controlPath="control/relay_mist"
           :locked="waterLow || !!faults.misting?.locked"
           :lock-reason="WATER_LOCK_TEXT"
+          :tank-fault="waterFault"
           :fault="faults.misting"
           clear-fault-path="control/clear_fault_mist"
           class="lg:max-h-[24rem]"
@@ -267,17 +271,23 @@ const fertLow  = computed(() => lowReservoirs.value.some(r => r.id === 'fertiliz
 
 // Interlock wording (decision log item 4): low water stops irrigation and misting;
 // low fertilizer stops only the fertilizer pump. The two reservoirs are independent.
-const WATER_LOCK_TEXT = 'Water reservoir is at or below its low-level threshold. Refill it to unlock.'
+const waterFault = computed(() => lowReservoirs.value.some(r => r.id === 'water' && r.sensorFault))
+const fertSensorFault = computed(() => lowReservoirs.value.some(r => r.id === 'fertilizer' && r.sensorFault))
+const WATER_LOCK_TEXT = computed(() => waterFault.value
+  ? 'Water reservoir sensor is not reading. Check the sensor to unlock.'
+  : 'Water reservoir is at or below its low-level threshold. Refill it to unlock.')
 const FERT_FAULT_TEXT = 'An irrigation zone is locked after failed checks. Clear that fault to unlock.'
-const FERT_LOCK_TEXT  = 'Fertilizer reservoir is at or below its low-level threshold. Refill it to unlock.'
+const FERT_LOCK_TEXT = computed(() => fertSensorFault.value
+  ? 'Fertilizer reservoir sensor is not reading. Check the sensor to unlock.'
+  : 'Fertilizer reservoir is at or below its low-level threshold. Refill it to unlock.')
 const tabLocked = computed(() => ({ irrigation: waterLow.value, fertilization: fertLow.value, misting: waterLow.value }))
 const tabLockBanner = computed(() => {
   if (!tabLocked.value[tab.value]) return null
   return tab.value === 'fertilization'
-    ? { title: 'Fertilizer Reservoir Locked', text: 'The fertilizer pump is locked and automatic fertilization is suspended until the reservoir is refilled.' }
+    ? { title: 'Fertilizer Reservoir Locked', text: `The fertilizer pump is locked and automatic fertilization is suspended until the ${fertSensorFault.value ? 'sensor reads again' : 'reservoir is refilled'}.` }
     : { title: 'Water Reservoir Locked', text: tab.value === 'misting'
-        ? 'The misting pump is locked and automatic misting is suspended until the reservoir is refilled.'
-        : 'The irrigation pumps are locked and automatic irrigation is suspended until the reservoir is refilled.' }
+        ? `The misting pump is locked and automatic misting is suspended until the ${waterFault.value ? 'sensor reads again' : 'reservoir is refilled'}.`
+        : `The irrigation pumps are locked and automatic irrigation is suspended until the ${waterFault.value ? 'sensor reads again' : 'reservoir is refilled'}.` }
 })
 
 // Per-crop rows (design's "Per-Circuit Sensor Detail"): built from the same

@@ -115,7 +115,7 @@ export function validateSensorPayload(raw, zoneId) {
 // the dashboard side only; the wire field has always been "level").
 export const RESERVOIR_LOW_PCT = 30   // paper: low at 30% of capacity or below
 
-const RESERVOIR_FIELDS = new Set(['level', 'low', 'updatedAt'])
+const RESERVOIR_FIELDS = new Set(['level', 'low', 'sensorOk', 'updatedAt'])
 
 /**
  * @param {unknown} raw - raw snapshot.val() of reservoirs/{name}
@@ -138,7 +138,7 @@ export function validateReservoirPayload(raw) {
     return { ok: false, error: `Unexpected fields in payload: ${unknown.join(', ')}` }
   }
 
-  const { level: levelPct, low, updatedAt } = raw
+  const { level: levelPct, low, sensorOk, updatedAt } = raw
   if (levelPct !== undefined && levelPct !== null) {
     if (typeof levelPct !== 'number' || !isFinite(levelPct) || levelPct < 0 || levelPct > 100) {
       return { ok: false, error: "Field 'level' must be a number from 0 to 100." }
@@ -146,6 +146,9 @@ export function validateReservoirPayload(raw) {
   }
   if (low !== undefined && low !== null && typeof low !== 'boolean') {
     return { ok: false, error: "Field 'low' must be a boolean." }
+  }
+  if (sensorOk !== undefined && sensorOk !== null && typeof sensorOk !== 'boolean') {
+    return { ok: false, error: "Field 'sensorOk' must be a boolean." }
   }
   if (updatedAt !== undefined && updatedAt !== null) {
     if (typeof updatedAt !== 'number' || !isFinite(updatedAt) || updatedAt <= 0) {
@@ -160,6 +163,7 @@ export function validateReservoirPayload(raw) {
       levelPct:  pct,
       // Trust the level over the flag if they disagree, so a stale flag can't hide a low tank.
       low:       (pct !== null && pct <= RESERVOIR_LOW_PCT) || low === true,
+      sensorFault: sensorOk === false,
       updatedAt: typeof updatedAt === 'number' ? Math.floor(updatedAt) : null,
     },
   }
@@ -262,13 +266,13 @@ export function validateCropFruits(raw) {
 }
 
 // ── Notification payloads (notifications/{notificationId}) ───────────────────
-// Written by the ESP32 (reservoir_low) or the Mini PC (harvest_ready,
+// Written by the ESP32 (reservoir_low, reservoir_sensor) or the Mini PC (harvest_ready,
 // harvest_check). Paper schema: type, source, message, createdAt.
 // harvest_check also carries crop, fruitId and harvestedAt (the value on the
 // fruit when the check was written, so Undo can restore it). Members may add
 // only resolution, resolvedBy and resolvedAt (decision log item 51).
 // Any other key is rejected.
-export const NOTIFICATION_TYPES = ['reservoir_low', 'harvest_ready', 'harvest_check']
+export const NOTIFICATION_TYPES = ['reservoir_low', 'reservoir_sensor', 'harvest_ready', 'harvest_check']
 export const NOTIFICATION_RESOLUTIONS = ['not_harvested', 'dismissed']
 
 const NOTIFICATION_FIELDS = new Set([
@@ -297,7 +301,7 @@ export function validateNotificationPayload(raw) {
 
   const { type, source, message, createdAt } = raw
   if (!NOTIFICATION_TYPES.includes(type)) {
-    return { ok: false, error: "Field 'type' must be reservoir_low, harvest_ready or harvest_check." }
+    return { ok: false, error: "Field 'type' must be reservoir_low, reservoir_sensor, harvest_ready or harvest_check." }
   }
   if (typeof message !== 'string' || message.length === 0 || message.length > NOTIFICATION_MAX_TEXT) {
     return { ok: false, error: "Field 'message' must be a string up to 200 characters." }

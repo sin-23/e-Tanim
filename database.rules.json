@@ -78,7 +78,7 @@
           "$id": {
             ".validate": "newData.hasChildren(['type', 'message', 'createdAt'])",
             "type": {
-              ".validate": "newData.isString() && (newData.val() == 'reservoir_low' || newData.val() == 'harvest_ready' || newData.val() == 'harvest_check')"
+              ".validate": "newData.isString() && (newData.val() == 'reservoir_low' || newData.val() == 'reservoir_sensor' || newData.val() == 'harvest_ready' || newData.val() == 'harvest_check')"
             },
             "source": {
               ".validate": "newData.isString() && newData.val().length <= 64"
