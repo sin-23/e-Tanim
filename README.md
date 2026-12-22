@@ -23,18 +23,19 @@ Related repositories: `esp32_firmware` (ESP32 control logic) and `eTanim-inferen
 | Accounts | Email and password sign-in. Registration needs the device code printed (as a QR code and as text) on the e-Tanim unit. Password reset by email |
 | Environmental sensors | Average temperature, humidity and soil moisture; per-zone readings with VPD and the irrigation state each zone is in (stop, emergency, normal, idle) |
 | Climate zones | **Lowland** = tomato (`lowland-t`) + eggplant (`lowland-e`), readings averaged. **Highland** = bell pepper (`highland`) |
-| Manual override | Timed ON/OFF for lowland irrigation, highland irrigation, fertilization and misting, with auto-off |
+| Manual override | Timed runs of 10 to 30 s for lowland irrigation, highland irrigation, fertilization and misting; the unit ends each run |
 | Auto-mode settings | Per zone: `smNormal`, `smEmergency`, `smStop` (soil moisture, %) and `vpdGate` (kPa). Misting: temperature and humidity thresholds |
-| Fertilization schedule | Start and end time and days of the week, applied to the single shared fertilization line |
+| Fertilization schedule | Days, start time and duration (10 to 30 s) for the single shared fertilization line |
 | Reservoir levels | Water and fertilizer level bars, an editable alert level (5 to 95%, default 30%), stale-data detection |
 | Misting status | Manual state, highland reading against thresholds, water-reservoir lockout |
-| Harvest maturity | Underripe, ripe and damaged counts per crop from the Mini PC, READY TO HARVEST badge |
-| Notifications | Bell with unread badge for `reservoir_low`, `reservoir_sensor` and `harvest_ready` |
+| Harvest maturity | Per-fruit records with stage, confidence and sighting times, snapshots on request, mark as harvested with Undo |
+| Notifications | Bell with unread badge for `reservoir_low`, `reservoir_sensor`, `harvest_ready` and `harvest_check` |
 | Activity log | Shared, append-only feed of manual actions, timer shutoffs, threshold and schedule changes, tagged with who did them |
 | Display | Dark mode, °C/°F toggle (all stored values stay in °C) |
 
 Pages: **Dashboard**, **Crop Monitor**, **Irrigation, Fertilization & Misting**,
-**Reservoir Levels**, **Activity Log** and **Settings**, plus the sign-in pages
+**Reservoir Levels**, **Reports** (sensor averages and detections, export to CSV, Excel or PDF),
+**Activity Log** and **Settings**, plus the sign-in pages
 (**Login**, **Register**, **Reset Password**). Every page except the sign-in pages
 requires a signed-in account.
 
@@ -50,7 +51,9 @@ requires a signed-in account.
 | Accounts | Firebase Authentication (email and password) |
 | Live state | Firebase Realtime Database (JavaScript SDK v10) |
 | Activity log | Cloud Firestore (JavaScript SDK v10) |
-| QR scanning | `jsqr`, reading the camera through `getUserMedia` |
+| QR scanning | `zxing-wasm`, reading the camera through `getUserMedia` |
+| Snapshots | Cloud Storage for Firebase |
+| Charts and exports | Chart.js, jsPDF |
 | Hosting | Firebase Hosting (`dist/`, security headers in `firebase.json`) |
 
 There is no custom backend: no Flask, Express, Cloud Functions, MQTT broker or GraphQL
@@ -135,38 +138,37 @@ readable. This keeps casual sign-ups out. It is not a hard security boundary.
 
 ## Data model
 
-The database layout follows the schema in the paper (Section 2.2, Database Design).
+Everything a unit owns is under `systems/{systemId}/`. `deviceAccessCodes` and `users` are at the root.
 
-### Realtime Database (live state)
+### Realtime Database
 
-| Path | Contents | Writer | Reader |
-|------|----------|--------|--------|
-| `sensors/lowland-t`, `lowland-e`, `highland` | `moisture` (0–100), `temperature` (−40 to 85), `humidity` (0–100), `updatedAt` (epoch ms), optional `plant` | ESP32 | Dashboard |
-| `averages/{temperature\|humidity\|moisture\|vpd}` | Number | ESP32 | Dashboard |
-| `control/{relay_lowland\|relay_highland\|relay_fert\|relay_mist}` | Boolean manual override flag | Dashboard (members) | ESP32 |
-| `control/{name}_off_at` | Epoch ms auto-off deadline, or `null` | Dashboard (members) | Dashboard |
-| `config/fert_schedule` (+ `_updated`) | `startHour`, `startMinute`, `endHour`, `endMinute`, `days` (`sun`–`sat`) | Dashboard (members) | ESP32, dashboard |
-| `config/thresholds` (lowland), `config/thresholds_highland` (+ `_updated`) | `smNormal`, `smEmergency`, `smStop` (%), `vpdGate` (kPa) | Dashboard (members) | Dashboard. The firmware does not read them yet |
-| `config/misting` (+ `_updated`) | `tempOn` (°C), `humidityOn` (%) | Dashboard (members) | ESP32, dashboard |
-| `config/reservoir_low` (+ `_updated`) | `water`, `fertilizer` (whole numbers, 5 to 95) | Dashboard (members) | Dashboard. The firmware does not read it |
-| `reservoirs/{water\|fertilizer}` | `level` (0–100), `low`, `updatedAt` | ESP32 | Dashboard |
-| `detections/{tomato\|eggplant\|bell_pepper}` | `underripe`, `ripe`, `damaged`, `confidence` (0–1), `updatedAt` | Mini PC | Dashboard |
-| `notifications/{id}` | `type` (`reservoir_low` \| `reservoir_sensor` \| `harvest_ready`), `source`, `message`, `createdAt` | ESP32 or Mini PC | Dashboard |
-| `deviceAccessCodes/{code}` | `systemId`, `active`, `members/{uid}` | You (by hand); each account adds its own uid under `members` | Registration page (public read) |
-| `users/{uid}` | `systemId`, `code` (plus `email`, `displayName`, `lastLogin` written at sign-in) | The account itself | Signed-in users |
+| Path | Contents | Writer |
+|------|----------|--------|
+| `sensors/{lowland-t\|lowland-e\|highland}` | `moisture`, `temperature`, `humidity`, `updatedAt`, optional `plant` | ESP32 |
+| `averages/{temperature\|humidity\|moisture\|vpd}` | Number | ESP32 |
+| `reservoirs/{water\|fertilizer}` | `level`, `low`, `sensorOk`, `updatedAt` | ESP32 |
+| `control/relay_{lowland\|highland\|fert\|mist}` | `true` to start a run, with `_seconds` (10 to 30) and `_at` (server time) | Dashboard; the ESP32 writes `false` when it ends |
+| `control/clear_fault_{lowland\|highland\|mist}` | Boolean | Dashboard |
+| `status/faults/{lowland\|highland\|misting}` | `locked`, `failures`, `since` | ESP32 |
+| `status/miniPc/lastCycleAt` | Heartbeat | Mini PC |
+| `config/thresholds`, `config/thresholds_highland` | `smNormal`, `smEmergency`, `smStop`, `vpdGate` | Dashboard |
+| `config/misting` | `tempOn`, `humidityOn` | Dashboard |
+| `config/fert_schedule` | `startHour`, `startMinute`, `durationSec`, `days` | Dashboard |
+| `config/reservoir_low/{water\|fertilizer}` | Whole number, 5 to 95 | Dashboard |
+| `detections/{crop}/{fruitId}` | `stage`, `confidence`, `firstSeen`, `updatedAt`, `harvested`, `harvestedAt`, `entries` | Mini PC; members write `harvested`, `harvestedAt` |
+| `frame_requests/{id}` | `crop`, `fruitId`, `entryId`, `framePath`, `requestedAt` | Dashboard; the Mini PC deletes it |
+| `notifications/{id}` | `type`, `message`, `createdAt` and type-specific fields | ESP32 or Mini PC; members resolve `harvest_check` |
+| `deviceAccessCodes/{code}` | `systemId`, `active`, `members/{uid}` | By hand; each account adds itself |
+| `users/{uid}` | `systemId`, `code` | The account itself, readable only by it |
 
-`_updated` fields are epoch-second change markers so the ESP32 downloads a config
-only when it changes. Every payload the dashboard reads is validated before display
-(`src/security/validator.js`); unknown fields, wrong types and out-of-range values
-are rejected.
+Each `config` node has an `_updated` marker so the ESP32 downloads it only when it changes.
+Payloads are validated before display (`src/security/validator.js`).
 
-### Cloud Firestore (activity log)
+### Cloud Firestore and Storage
 
-Entries are appended at `activity_log/system/entries` with `message`, `color`
-(`#RRGGBB`), `type`, `timestamp` (epoch ms), a server `createdAt`, and the optional
-fields `by` (who did it), `category` and `manual`. Rules allow signed-in users to read
-and create, and deny update and delete. A 30-day retention can be set as a
-time-to-live policy on `createdAt`, which is configured in Firestore, not in this repo.
+- `systems/{systemId}/activity_log/{id}`: `message`, `color`, `type`, `timestamp`, `createdAt`, `by`, `category`, `manual`. Signed-in read and create only.
+- `systems/{systemId}/zone_period_averages/{date_zone_period}`: read by Reports. Client writes are denied.
+- `systems/{systemId}/frames/{crop}/{file}` (Storage): cropped fruit images written by the Mini PC.
 
 ### Sample sensor payload
 
@@ -202,15 +204,14 @@ The irrigation state shown on the dashboard is for display. It is not the comman
 that opens a valve.
 
 Misting starts when highland temperature is at or above its threshold **or**
-humidity is at or below its threshold (`eTanim_decision_log.md` item 3, RESOLVED;
-matches DOC-CAP-FINAL 2.3's pseudocode). Confirm the firmware uses the same rule.
+humidity is at or below its threshold (DOC-CAP 2.3).
 
 ### Freshness rules
 
 | Data | Marked stale after | Why |
 |------|--------------------|-----|
 | Reservoir reading | 3 min | ESP32 heartbeat is 60 s |
-| Harvest detection | 45 min | Based on the old 30-minute Mini PC heartbeat. To be changed (see limitations) |
+| Mini PC heartbeat | 1 h | 10-minute detection cycle |
 | Highland reading (misting panel) | 60 s | ESP32 uploads every 10 s |
 
 ---
@@ -219,10 +220,10 @@ matches DOC-CAP-FINAL 2.3's pseudocode). Confirm the firmware uses the same rule
 
 Reading and controlling the system are separated:
 
-- **Anyone with the database URL can read** `sensors`, `averages`, `reservoirs`, `detections`, `notifications` and the `control` and `config` paths. The paper states this.
+- **Reading a unit's data needs membership** of an active code for that unit. Firestore and Storage need only sign-in.
 - **Only signed-in members of a unit can write** `control` and `config` paths. The rules check the code's `members` list, not just `users/{uid}/systemId`, because any signed-in user can write their own `users/{uid}` record. A code with `active: false` loses write access.
-- `sensors`, `averages`, `reservoirs`, `detections` and `notifications` are not writable from browsers. The ESP32 (database secret) and the Mini PC (`firebase-admin`) bypass rules.
-- `users` is readable by signed-in users, and each user writes only their own record.
+- Browsers cannot write `sensors`, `averages` or `reservoirs`, and write only the fields listed above in `detections` and `notifications`. The ESP32 (database secret) and the Mini PC (`firebase-admin`) bypass rules.
+- Each account reads and writes only its own `users` record.
 - Unregistered accounts cannot control the system.
 - Activity log: signed-in users only. The client limits itself to 20 writes per minute, and Firestore rejects entries whose timestamp is more than 5 minutes off.
 - Firebase errors are never shown raw, to avoid exposing project details.
@@ -248,6 +249,7 @@ src/
 │   ├── IrrigationView.vue             # override controls, fertilizer schedule, zone readings
 │   ├── ReservoirView.vue              # water and fertilizer levels, alert level
 │   ├── ActivityLogView.vue            # full activity feed
+│   ├── ReportsView.vue                # sensor averages, detections, export
 │   └── SettingsView.vue               # dark mode, temperature unit, account
 │
 ├── components/
@@ -256,7 +258,7 @@ src/
 │   ├── NotificationBell.vue           # unread badge + dropdown
 │   ├── RelayControl.vue               # manual override + threshold settings (4 circuits)
 │   ├── FertScheduleCard.vue           # fertilizer schedule editor
-│   ├── ZoneCard.vue, SensorGauge.vue, SensorStat.vue
+│   ├── ZoneCard.vue, SensorStat.vue
 │   ├── ReservoirCard.vue              # level bar + alert level
 │   ├── MistingStatusCard.vue, ControlStatusCard.vue
 │   └── DetectionCard.vue              # harvest maturity per crop
@@ -269,10 +271,10 @@ src/
 │   ├── useNotifications.js            # notifications/* (latest 20, per-browser read state)
 │   ├── useActivityLog.js              # Firestore log writer + live feed
 │   ├── useRelayAutoOff.js             # enforces *_off_at deadlines, logs shutoffs once
-│   ├── useQrScanner.js                # camera + jsqr decoding
+│   ├── useQrScanner.js                # camera + zxing-wasm decoding
 │   └── useTempUnit.js, useDarkMode.js
 │
-├── utils/statusTone.js
+├── utils/                             # report export, ranges, formatting
 │
 └── security/
     ├── validator.js                   # payload validation for every node read
@@ -293,13 +295,8 @@ performance efficiency (prompt response to user input) and a simple user interfa
 
 ## Current status and known limitations
 
-- **Firmware not yet verified against the dashboard.** The ESP32 must read the four `control/relay_*` paths, write `reservoirs/*` (`level`, `low`, `updatedAt`) and write `reservoir_low` notifications. It must also stop reading the old `relay`, `relay2`, `relay3`, `thresholds_pump2` and `fert_active_source` paths.
-- **User-set thresholds are not read by the firmware yet.** The dashboard saves `config/thresholds` and `config/thresholds_highland`, but the ESP32 still uses fixed values until it is updated.
-- **The reservoir alert level is display-only for now.** The dashboard compares the level with `config/reservoir_low`, while the ESP32 locks the pumps and sends the `reservoir_low` notification at a fixed 30%. A user who sets 50% sees "low" while the pumps still run.
-- **Harvest maturity shows only the latest counts.** The Mini PC writes one aggregate per crop. Per-fruit entries, frames and history are not shown yet, and the 45-minute stale limit still assumes the old 30-minute heartbeat.
-- **Harvest maturity is blocked on the evaluator models.** Until the three YOLO11m-cls evaluators exist, `underripe`, `ripe` and `damaged` are always 0 and no `harvest_ready` notification is written. The orchestrator model does not yet detect bell pepper.
-- **Misting state is estimated.** The schema has no node where the ESP32 reports whether the misting relay is actually on. Misting GPIOs are still "Not assigned" in the paper.
-- **Events that happen on the devices are not in the activity log.** Automatic irrigation, misting and fertilizer runs, low-reservoir events and detections are not written to Firestore yet, because the ESP32 and Mini PC write only to the Realtime Database.
-- **Zone period averages are not shown.** They are planned in Firestore as `zone_period_averages`; the dashboard does not read them yet.
-- **Notifications are never deleted.** The dashboard shows only the newest 20 and tracks read state in the browser (localStorage). A retention policy is not defined.
-- **Device codes are a registration gate, not a hard boundary.** The code lookup is a public read.
+- The dashboard expects the updated ESP32 firmware. Do not use it with the old firmware: a manual run there has no time limit.
+- The updated firmware and the database rules have not been verified against the live project.
+- The Mini PC pipeline is not yet updated to the layout above.
+- Nothing writes `zone_period_averages` yet, so Sensor Averages has no live data.
+- Device codes are a registration gate, not a hard boundary. The code lookup is a public read.
