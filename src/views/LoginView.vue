@@ -192,6 +192,11 @@
               </p>
             </div>
 
+            <label class="flex items-center gap-2 min-h-[44px] text-xs font-medium text-garden-text cursor-pointer">
+              <input v-model="keepSignedIn" type="checkbox" class="w-4 h-4 accent-garden-primary" />
+              Keep me signed in
+            </label>
+
             <!-- Error -->
             <div v-if="errorMsg" role="alert" class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-garden-danger/10 border border-garden-danger/40">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="text-garden-danger" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -263,6 +268,7 @@ function waitForCurrentUser(timeoutMs = 5000) {
 const email        = ref('')
 const password     = ref('')
 const showPassword = ref(false)
+const keepSignedIn = ref(true)
 const loading      = ref(false)
 const errorMsg     = ref('')
 
@@ -396,7 +402,7 @@ async function handleEmail() {
   }
   loading.value  = true
   try {
-    await loginWithEmail(email.value, password.value)
+    await loginWithEmail(email.value, password.value, keepSignedIn.value)
     await waitForCurrentUser()
     redirectAfterLogin()
   } catch (err) {

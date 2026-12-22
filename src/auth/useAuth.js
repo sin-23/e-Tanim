@@ -8,6 +8,9 @@ import {
   verifyPasswordResetCode,
   confirmPasswordReset,
   onAuthStateChanged,
+  setPersistence,
+  indexedDBLocalPersistence,
+  browserSessionPersistence,
   EmailAuthProvider,
   reauthenticateWithCredential,
   updatePassword,
@@ -60,7 +63,9 @@ export function initAuth() {
 export function useAuth() {
   const isLoggedIn = computed(() => !!currentUser.value && !loggingOut.value)
 
-  async function loginWithEmail(email, password) {
+  // Not kept: the session belongs to this tab and ends when it is closed.
+  async function loginWithEmail(email, password, keep = true) {
+    await setPersistence(auth, keep ? indexedDBLocalPersistence : browserSessionPersistence)
     const cred = await signInWithEmailAndPassword(auth, email, password)
     await loadSystemId(cred.user.uid)   // pages read under systems/{systemId}/
     return cred
