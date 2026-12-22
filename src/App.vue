@@ -9,6 +9,18 @@
       <div class="h-full w-1/3 bg-garden-primary animate-loading-bar" />
     </div>
 
+    <div
+      v-if="offline || loadProblem"
+      role="alert"
+      class="fixed bottom-0 inset-x-0 z-[90] flex flex-wrap items-center justify-center gap-3 px-4 py-3
+             border-t border-garden-border bg-garden-surface text-sm font-semibold text-garden-danger"
+    >
+      {{ offline ? 'No connection. Data may be missing or out of date.'
+        : loadProblem === 'denied' ? 'This account does not have access to some of this data.'
+        : 'Something did not load.' }}
+      <button v-if="!offline" type="button" :class="BUTTON" @click="reload">Reload</button>
+    </div>
+
     <!-- Firebase not configured -->
     <template v-if="!isConfigured">
       <div class="min-h-screen flex items-center justify-center p-6 bg-garden-void">
@@ -26,6 +38,19 @@
       </div>
     </template>
 
+    <!-- Signed in, but no unit to show data for -->
+    <main v-else-if="showNav && unitStatus !== 'joined'" class="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-garden-void">
+      <p v-if="unitStatus === 'unknown'" class="text-sm font-medium text-garden-dim" aria-busy="true">Loading…</p>
+      <template v-else>
+        <h1 class="font-display text-2xl font-bold text-garden-text">
+          {{ unitStatus === 'none' ? 'No unit on this account' : 'Could not load your account' }}
+        </h1>
+        <p v-if="unitStatus === 'none'" class="text-sm text-garden-dim">Ask the system owner to add it.</p>
+        <button v-else type="button" :class="BUTTON" @click="reload">Reload</button>
+      </template>
+      <button type="button" :class="BUTTON" @click="signOut">Sign out</button>
+    </main>
+
     <!-- App shell: sidebar + header -->
     <template v-else-if="showNav">
       <div class="flex h-dvh overflow-hidden bg-garden-void">
@@ -33,7 +58,7 @@
 
         <div class="flex-1 flex flex-col overflow-hidden">
           <AppNavBar @menu-click="sidebarOpen = true" />
-          <main class="flex-1 overflow-y-auto">
+          <main class="flex-1 overflow-y-auto" :class="{ 'pb-32': offline || loadProblem }">
             <router-view />
           </main>
         </div>
@@ -62,12 +87,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppNavBar from '@/components/AppNavBar.vue'
 import SidebarNav from '@/components/SidebarNav.vue'
 import { isConfigured } from '@/firebase'
-import { loggingOut } from '@/auth/useAuth'
+import { loggingOut, currentUser, useAuth } from '@/auth/useAuth'
+import { unitStatus } from '@/composables/useSystemId'
+import { loadProblem, offline } from '@/composables/useLoadProblem'
 import { isNavigating } from '@/router'
 
 const route = useRoute()
@@ -80,5 +107,16 @@ const showNav = computed(() =>
 )
 
 const sidebarOpen = ref(false)
+
+const BUTTON = 'min-h-[44px] px-4 rounded-xl border border-garden-border text-sm font-semibold text-garden-text'
+const router = useRouter()
+const { logout } = useAuth()
+const reload = () => window.location.reload()
+async function signOut() {
+  await logout()
+  router.push({ name: 'login' })
+}
+// A problem belongs to the session it happened in.
+watch(currentUser, () => { loadProblem.value = null })
 
 </script>

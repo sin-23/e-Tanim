@@ -82,15 +82,21 @@
               <label for="reset-email" class="block text-xs font-medium text-garden-text mb-1.5">Email address</label>
               <input
                 id="reset-email"
+                :class="fieldClass(errors.reset)"
+                :aria-invalid="!!errors.reset"
+                :aria-describedby="errors.reset ? 'reset-email-error' : undefined"
                 v-model="resetEmail"
                 type="email"
                 autocomplete="email"
                 placeholder="you@etanim.ph"
-                class="w-full px-4 py-3 rounded-xl border border-garden-border bg-garden-surface text-sm font-semibold
-                       text-garden-text placeholder:text-garden-dim focus:outline-none focus:border-garden-primary
-                       focus:ring-2 focus:ring-garden-primary/30 transition-all"
+                class="w-full px-4 py-3 rounded-xl border bg-garden-surface text-sm font-semibold
+                       text-garden-text placeholder:text-garden-dim focus:outline-none
+                       focus:ring-2 transition-all"
                 @keydown.enter="handleReset"
               />
+              <p v-if="errors.reset" id="reset-email-error" role="alert" class="mt-1 text-xs font-semibold text-garden-danger">
+                {{ errors.reset }}
+              </p>
             </div>
 
             <p v-if="resetMsg" :role="resetError ? 'alert' : 'status'" class="text-xs font-semibold" :class="resetError ? 'text-garden-danger' : 'text-garden-good'">
@@ -123,14 +129,20 @@
               <label for="login-email" class="block text-xs font-medium text-garden-text mb-1.5">Email address</label>
               <input
                 id="login-email"
+                :class="fieldClass(errors.email)"
+                :aria-invalid="!!errors.email"
+                :aria-describedby="errors.email ? 'login-email-error' : undefined"
                 v-model="email"
                 type="email"
                 autocomplete="email"
                 placeholder="you@etanim.ph"
-                class="w-full px-4 py-3 rounded-xl border border-garden-border bg-garden-surface text-sm font-semibold
-                       text-garden-text placeholder:text-garden-dim focus:outline-none focus:border-garden-primary
-                       focus:ring-2 focus:ring-garden-primary/30 transition-all"
+                class="w-full px-4 py-3 rounded-xl border bg-garden-surface text-sm font-semibold
+                       text-garden-text placeholder:text-garden-dim focus:outline-none
+                       focus:ring-2 transition-all"
               />
+              <p v-if="errors.email" id="login-email-error" role="alert" class="mt-1 text-xs font-semibold text-garden-danger">
+                {{ errors.email }}
+              </p>
             </div>
 
             <!-- Password -->
@@ -148,13 +160,16 @@
               <div class="relative">
                 <input
                   id="login-password"
+                  :class="fieldClass(errors.password)"
+                  :aria-invalid="!!errors.password"
+                  :aria-describedby="errors.password ? 'login-password-error' : undefined"
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   autocomplete="current-password"
                   placeholder="••••••••"
-                  class="w-full px-4 py-3 pr-11 rounded-xl border border-garden-border bg-garden-surface text-sm font-semibold
-                         text-garden-text placeholder:text-garden-dim focus:outline-none focus:border-garden-primary
-                         focus:ring-2 focus:ring-garden-primary/30 transition-all"
+                  class="w-full px-4 py-3 pr-11 rounded-xl border bg-garden-surface text-sm font-semibold
+                         text-garden-text placeholder:text-garden-dim focus:outline-none
+                         focus:ring-2 transition-all"
                 />
                 <button
                   type="button"
@@ -172,6 +187,9 @@
                   </svg>
                 </button>
               </div>
+              <p v-if="errors.password" id="login-password-error" role="alert" class="mt-1 text-xs font-semibold text-garden-danger">
+                {{ errors.password }}
+              </p>
             </div>
 
             <!-- Error -->
@@ -210,7 +228,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, reactive, computed, watch, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '@/auth/useAuth'
 import { db } from '@/firebase'
@@ -253,6 +271,21 @@ const resetEmail   = ref('')
 const resetLoading = ref(false)
 const resetMsg     = ref('')
 const resetError   = ref(false)
+
+// One message under each field; typing in a field clears its message.
+const errors = reactive({ email: '', password: '', reset: '' })
+watch(email,      () => { errors.email = '' })
+watch(password,   () => { errors.password = '' })
+watch(resetEmail, () => { errors.reset = '' })
+
+const fieldClass = (error) => error
+  ? 'border-garden-danger focus:border-garden-danger focus:ring-garden-danger/15'
+  : 'border-garden-border focus:border-garden-primary focus:ring-garden-primary/30'
+
+function emailProblem(value) {
+  if (!value.trim()) return 'Please enter your email address.'
+  return EMAIL_RE.test(value.trim()) ? '' : 'That doesn\'t look like an email address. Use the format name@example.com.'
+}
 
 // ── Resend cooldown timer ─────────────────────────────────────────────
 const cooldownUntil    = ref(0)   // epoch ms; 0 = no active cooldown
@@ -355,12 +388,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 async function handleEmail() {
   if (loading.value) return
   errorMsg.value = ''
-  if (!email.value.trim()) { errorMsg.value = 'Please enter your email address.'; return }
-  if (!EMAIL_RE.test(email.value.trim())) {
-    errorMsg.value = 'That doesn\'t look like an email address. Use the format name@example.com.'
+  errors.email    = emailProblem(email.value)
+  errors.password = password.value ? '' : 'Please enter your password.'
+  if (errors.email || errors.password) {
+    document.getElementById(errors.email ? 'login-email' : 'login-password')?.focus()
     return
   }
-  if (!password.value) { errorMsg.value = 'Please enter your password.'; return }
   loading.value  = true
   try {
     await loginWithEmail(email.value, password.value)
@@ -377,11 +410,9 @@ async function handleReset() {
   if (resetLoading.value || cooldownRemaining.value > 0) return
   resetMsg.value     = ''
   resetError.value   = false
-  if (!EMAIL_RE.test(resetEmail.value.trim())) {
-    resetError.value = true
-    resetMsg.value   = resetEmail.value.trim()
-      ? 'That doesn\'t look like an email address. Use the format name@example.com.'
-      : 'Please enter your email address.'
+  errors.reset = emailProblem(resetEmail.value)
+  if (errors.reset) {
+    document.getElementById('reset-email')?.focus()
     return
   }
 

@@ -5,6 +5,7 @@
 //   Lowland  = tomato (lowland-t) + eggplant (lowland-e)  -> readings averaged
 //   Highland = bell pepper (highland)
 // Irrigation is a per-zone VPD-gated soil-moisture state machine (decision log items 1-2).
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { ref, computed, onUnmounted }                          from 'vue'
 import { db, isDemoMode }                                      from '@/firebase'
@@ -191,7 +192,8 @@ export function useSensorData() {
               resetRateLimit(rlKey)
               nodes.value[c.nodeId] = { loading: false, error: null, sensors: result.data }
             },
-            () => {
+            (err) => {
+              reportLoadProblem(err)
               // Never surface raw Firebase errors — they can expose project info
               nodes.value[c.nodeId] = {
                 loading: false, sensors: emptySensors(), error: 'Unable to reach sensor. Check connection.',
@@ -212,4 +214,4 @@ export function useSensorData() {
 
   const zones = computed(() => ZONE_META.map(meta => buildZone(meta, nodes.value)))
   return { zones, isDemoMode }
-} 
+}

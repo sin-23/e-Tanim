@@ -262,6 +262,7 @@
 </template>
 
 <script setup>
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem } from '@/composables/useSystemId'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
@@ -679,7 +680,7 @@ watchSystem(() => {
   const listen = (path, onData) => onValue(
     dbRef(db, sysPath(path)),
     (snapshot) => onData(snapshot.val()),
-    (err) => { console.error(`Cannot read ${path}:`, err) },
+    reportLoadProblem,
   )
   const stops = [
     listen(secondsPath.value, (v) => { runSeconds.value = v }),

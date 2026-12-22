@@ -77,6 +77,7 @@
 </template>
 
 <script setup>
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { ref, reactive, computed } from 'vue'
 import { db }                                     from '@/firebase'
@@ -139,7 +140,7 @@ watchSystem(() => {
       if (v.days) Object.assign(days, v.days)
     }
     scheduleLoaded.value = true
-  }, () => { saveError.value = 'Could not read the schedule. Check the connection.' })
+  }, (err) => { saveError.value = 'Could not read the schedule. Check the connection.'; reportLoadProblem(err) })
   return () => off(r, 'value', cb)
 }, () => { saveError.value = NO_UNIT_MESSAGE })
 

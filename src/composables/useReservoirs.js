@@ -3,6 +3,7 @@
 // Live reservoir levels from RTDB `reservoirs/{water|fertilizer}`.
 // Written by the ESP32 (level sensors, 5 s read, upload on change + 60 s
 // heartbeat); the dashboard only reads.
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { ref, computed } from 'vue'
 import { db } from '@/firebase'
@@ -43,7 +44,7 @@ export function useReservoirs() {
         const pick = (v) => (typeof v === 'number' && isFinite(v) && v >= RESERVOIR_LOW_MIN && v <= RESERVOIR_LOW_MAX)
           ? v : RESERVOIR_LOW_PCT
         lowPct.value = { water: pick(raw.water), fertilizer: pick(raw.fertilizer) }
-      }, () => {})
+      }, reportLoadProblem)
       unsubs.push(() => off(tRef, 'value', tCb))
 
       RESERVOIRS.forEach(({ id }) => {
@@ -64,7 +65,8 @@ export function useReservoirs() {
                 : { ...blank(), loading: false, error: res.error },
             }
           },
-          () => {
+          (err) => {
+            reportLoadProblem(err)
             state.value = { ...state.value, [id]: { ...blank(), loading: false, error: 'Connection error.' } }
           },
         )
@@ -74,14 +76,13 @@ export function useReservoirs() {
     return () => { cancelled = true; unsubs.forEach(fn => fn()) }
   }, () => { state.value = { water: noUnit(), fertilizer: noUnit() } })
 
-  // `low` is recomputed here against the user's threshold whenever a level is
-  // known, so changing the setting takes effect on the dashboard immediately
-  // and a stale ESP32 flag (written against the old threshold) can't mislead.
+  // `low` is true when the ESP32 says the tank is locked (it stays locked until
+  // low + 5, or after failed reads), or as soon as the level reaches the setting.
   const reservoirs = computed(() =>
     RESERVOIRS.map(meta => {
       const r = state.value[meta.id]
       const pct = lowPct.value[meta.id]
-      const low = r.levelPct !== null ? r.levelPct <= pct : r.low
+      const low = r.low || (r.levelPct !== null && r.levelPct <= pct)
       return { ...meta, ...r, low, lowPct: pct }
     })
   )

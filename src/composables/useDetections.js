@@ -5,6 +5,7 @@
 // Counts are one per fruit by its current stage. A fruit stops counting when it is
 // marked harvested or has not been seen for 48 hours (decision log item 44).
 // The user may mark a fruit harvested and undo it; nothing else is written here.
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { ref, computed, onUnmounted } from 'vue'
 import { db } from '@/firebase'
 import { validateCropFruits } from '@/security/validator'
@@ -66,7 +67,8 @@ export function useDetections() {
               },
             }
           },
-          () => {
+          (err) => {
+            reportLoadProblem(err)
             crops.value = { ...crops.value, [id]: { fruits: [], loading: false, error: 'Connection error.' } }
           },
         )

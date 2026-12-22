@@ -10,6 +10,7 @@
 // harvest_check with three fields: resolution, resolvedBy, resolvedAt. The
 // resolution is shared across accounts and stays in the list as a record
 // (decision log item 51). "Read" state is per browser (localStorage).
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { ref as dbRef, onValue as onDbValue, off as offDb, update as dbUpdate } from 'firebase/database'
@@ -125,7 +126,8 @@ export function useNotifications() {
           loading.value = false
           error.value = null
         },
-        () => {
+        (err) => {
+          reportLoadProblem(err)
           loading.value = false
           error.value = 'Connection error.'
         },

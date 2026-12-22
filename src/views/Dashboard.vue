@@ -167,6 +167,7 @@
 </template>
 
 <script setup>
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem } from '@/composables/useSystemId'
 import { computed, ref } from 'vue'
 import { db } from '@/firebase'
@@ -231,7 +232,7 @@ watchSystem(() => {
       const cb = onValue(
         r,
         (snapshot) => { relayState.value = { ...relayState.value, [id]: snapshot.val() === true } },
-        () => {},
+        reportLoadProblem,
       )
       unsubs.push(() => off(r, 'value', cb))
     })

@@ -232,6 +232,7 @@
 </template>
 
 <script setup>
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem } from '@/composables/useSystemId'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import ZoneCard from '@/components/ZoneCard.vue'
@@ -340,7 +341,7 @@ watchSystem(() => {
     if (cancelled) return
     const watchPath = (path, handler) => {
       const r = dbRef(db, sysPath(path))
-      const cb = onValue(r, handler, () => {})
+      const cb = onValue(r, handler, reportLoadProblem)
       unsubs.push(() => off(r, 'value', cb))
     }
     watchPath('control/relay_fert',     (s) => { fertPumpOn.value = s.val() === true })

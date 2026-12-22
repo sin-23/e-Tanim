@@ -5,6 +5,7 @@
 // { locked: boolean, failures: whole number, since: epoch time }.
 // Nothing exists there until the firmware is updated, so every zone stays null
 // (no fault shown) until then.
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { ref } from 'vue'
 import { db } from '@/firebase'
 import { sysPath, watchSystem } from '@/composables/useSystemId'
@@ -31,9 +32,9 @@ export function useFaults() {
       const cb = onValue(r, (snap) => {
         const v = snap.val() || {}
         faults.value = Object.fromEntries(FAULT_ZONES.map(z => [z, validateFault(v[z])]))
-      }, (err) => console.error('Could not read zone faults.', err))
+      }, reportLoadProblem)
       detach = () => off(r, 'value', cb)
-    }).catch((err) => console.error('Could not load the database module.', err))
+    }).catch(reportLoadProblem)
     return () => { cancelled = true; detach() }
   }, () => { faults.value = { lowland: null, highland: null, misting: null } })
 

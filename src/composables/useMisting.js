@@ -12,6 +12,7 @@
 // when highland temperature is at or above tempOn OR humidity is at or below
 // humidityOn (an earlier Group5 flowchart wording used AND with high humidity;
 // that wording is superseded).
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
 import { ref, computed, onUnmounted } from 'vue'
 import { db } from '@/firebase'
@@ -49,7 +50,7 @@ export function useMisting() {
       if (cancelled) return
       const watch = (path, handler) => {
         const r = dbRef(db, sysPath(path))
-        const cb = onValue(r, handler, () => {})
+        const cb = onValue(r, handler, (err) => { loading.value = false; reportLoadProblem(err) })
         unsubs.push(() => off(r, 'value', cb))
       }
 

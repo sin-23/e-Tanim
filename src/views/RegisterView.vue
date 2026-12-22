@@ -256,12 +256,11 @@ import {
   minLength,
   helpers,
 }                         from '@vuelidate/validators'
-import { auth, db }       from '@/firebase'
+import { auth }           from '@/firebase'
 import {
   createUserWithEmailAndPassword,
   updateProfile,
 }                         from 'firebase/auth'
-import { ref as dbRef, set } from 'firebase/database'
 import DeviceAccessGate      from '@/components/DeviceAccessGate.vue'
 import { joinDeviceBySystemCode } from '@/auth/useDeviceAccessCode'
 
@@ -374,25 +373,14 @@ async function handleRegister() {
   try {
     const cred = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value)
 
-    // The account now exists. Profile/database writes are best-effort so a
-    // failure there can't be misreported as "sign-up failed" (which would
+    // The account now exists. The name is best-effort so a failure here
+    // can't be misreported as "sign-up failed" (which would
     // also make a retry hit "email already in use").
     try {
       await updateProfile(cred.user, { displayName: displayName.value.trim() })
     } catch (e) {
       console.error('updateProfile failed:', e)
     }
-    try {
-      await set(dbRef(db, `users/${cred.user.uid}`), {
-        email:       cred.user.email ?? '',
-        displayName: displayName.value.trim(),
-        createdAt:   Date.now(),
-        lastLogin:   Date.now(),
-      })
-    } catch (e) {
-      console.error('Saving user record failed (check RTDB rules for /users):', e)
-    }
-
     // Join the unit: adds this uid to deviceAccessCodes/{code}/members and
     // stores systemId + code on users/{uid}. Without this the account cannot
     // control the system, so a failure here is reported, not swallowed.

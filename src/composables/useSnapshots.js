@@ -9,6 +9,7 @@
 //
 // framePath is the part under the system (frames/{crop}/{file}); the system
 // prefix is added here, the same way sysPath() does for the database.
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { ref, onUnmounted } from 'vue'
 import { db, storage } from '@/firebase'
 import { sysPath, systemId, watchSystem } from '@/composables/useSystemId'
@@ -67,7 +68,7 @@ export function useFrameRequests() {
           byPath.value = map
           loaded.value = true
         },
-        () => { loaded.value = true },
+        (err) => { loaded.value = true; reportLoadProblem(err) },
       )
       stop = () => off(r, 'value', cb)
     })

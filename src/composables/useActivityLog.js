@@ -3,6 +3,7 @@
 // Shared system log: every action and device event is stored under a single
 // fixed Firestore path so the activity feed is visible from any browser/tab
 // without any user-account mapping. This matches the no-account architecture.
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { currentUser } from '@/auth/useAuth'
 import { firestore } from '@/firebase'
@@ -100,7 +101,7 @@ export function useActivityFeed(limitCount = 25) {
         loaded.value = true
       },
       (err) => {
-        console.error(`activity feed listener error on systems/${systemId.value}/activity_log:`, err)
+        reportLoadProblem(err)
         loaded.value = true
       }
     )

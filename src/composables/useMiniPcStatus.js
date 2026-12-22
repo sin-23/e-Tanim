@@ -4,6 +4,7 @@
 // One listener for the whole app, shared by the top nav bar, the Crop Monitor and the
 // Snapshot viewer. It starts when the account's systemId is known and stops when it is
 // cleared (sign-out). The Mini PC counts as down after 1 hour without a heartbeat.
+import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { ref, computed, watch } from 'vue'
 import { db } from '@/firebase'
 import { systemId, sysPath } from '@/composables/useSystemId'
@@ -41,7 +42,7 @@ function start() {
           lastCycleAt.value = typeof v === 'number' && v > 0 ? v : null
           loaded.value = true
         },
-        () => { loaded.value = true },
+        (err) => { loaded.value = true; reportLoadProblem(err) },
       )
       stopListening = () => off(r, 'value', cb)
     })

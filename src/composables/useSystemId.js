@@ -7,17 +7,28 @@ import { ref as dbRef, get } from 'firebase/database'
 
 export const systemId = ref(null)
 
+// 'unknown' (not read yet) | 'joined' | 'none' (no unit) | 'error' (could not read)
+export const unitStatus = ref('unknown')
+let changes = 0   // lets a slow read notice that something newer has happened
+
 export function setSystemId(id) {
+  changes++
   systemId.value = typeof id === 'string' && id ? id : null
+  unitStatus.value = systemId.value ? 'joined' : 'unknown'
 }
 
 /** Read users/{uid}/systemId once after sign-in. */
 export async function loadSystemId(uid) {
+  const before = changes
+  if (unitStatus.value !== 'joined') unitStatus.value = 'unknown'
   try {
     const snap = await get(dbRef(db, `users/${uid}/systemId`))
+    if (changes !== before) return
     setSystemId(snap.val())
-  } catch {
-    setSystemId(null)
+    if (!systemId.value) unitStatus.value = 'none'
+  } catch (err) {
+    console.error('Could not read the unit for this account.', err)
+    if (changes === before && unitStatus.value !== 'joined') unitStatus.value = 'error'
   }
 }
 
