@@ -166,7 +166,7 @@ function zoneSets(m, zone) {
   if (m.key === 'soilMoisture') {
     sets.push({ label: `Emergency: irrigation starts at or below ${t.smEmergency}%`,    data: flat(t.smEmergency), color: 'danger', dashed: true, width: 1.5 })
     sets.push({ label: `Normal: irrigation starts at or below ${t.smNormal}%`,    data: flat(t.smNormal),    color: 'warn',   dashed: true, width: 1.5 })
-    sets.push({ label: `Irrigation stops at ${t.smStop}%`,              data: flat(t.smStop),      color: 'dim',    dashed: true, width: 1.5 })
+    sets.push({ label: `Automatic irrigation ends early at ${t.smStop}%`,              data: flat(t.smStop),      color: 'dim',    dashed: true, width: 1.5 })
   }
   if (m.key === 'vpd') sets.push({ label: `Normal irrigation needs VPD of ${t.vpdGate} kPa or more`, data: flat(t.vpdGate), color: 'danger', dashed: true, width: 1.5 })
   if (m.key === 'humidity' && zone === 'highland') {

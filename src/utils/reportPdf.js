@@ -235,7 +235,7 @@ function drawSensors(pdf, { rows, thresholds, misting, toTemp, meta }) {
     + 'high VPD means dry air and plants lose water quickly. '
     + `e-Tanim does not start a normal watering session unless VPD is at least ${lo.vpdGate} kPa${lo.vpdGate === hi.vpdGate ? '' : ` (lowland) and ${hi.vpdGate} kPa (highland)`}.`,
     `Soil moisture levels that control watering: a normal session starts when soil moisture falls to the normal-start level (lowland ${lo.smNormal}%, highland ${hi.smNormal}%) and the VPD condition is met. `
-    + `If soil moisture drops to the emergency level (lowland ${lo.smEmergency}%, highland ${hi.smEmergency}%), watering starts regardless of VPD. Watering stops at the stop level (lowland ${lo.smStop}%, highland ${hi.smStop}%).`,
+    + `If soil moisture drops to the emergency level (lowland ${lo.smEmergency}%, highland ${hi.smEmergency}%), watering starts regardless of VPD. Automatic irrigation ends early at the stop level (lowland ${lo.smStop}%, highland ${hi.smStop}%).`,
   ])
 
   const labels = asc.map(r => shortDate(r.date))

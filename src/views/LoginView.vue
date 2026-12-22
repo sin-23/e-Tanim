@@ -265,7 +265,7 @@ function waitForCurrentUser(timeoutMs = 5000) {
 const email        = ref('')
 const password     = ref('')
 const showPassword = ref(false)
-const keepSignedIn = ref(true)
+const keepSignedIn = ref(false)
 const loading      = ref(false)
 const errorMsg     = ref('')
 

@@ -39,11 +39,14 @@
           ".read": "auth != null && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('members').child(auth.uid).exists() && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('active').val() !== false && root.child('deviceAccessCodes').child(root.child('users').child(auth.uid).child('code').val()).child('systemId').val() === $systemId",
           ".write": false,
           "water": {
-            ".validate": "newData.hasChildren(['level', 'low', 'updatedAt'])",
+            ".validate": "newData.hasChildren(['low', 'updatedAt'])",
             "level": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
             },
             "low": {
+              ".validate": "newData.isBoolean()"
+            },
+            "sensorOk": {
               ".validate": "newData.isBoolean()"
             },
             "updatedAt": {
@@ -54,11 +57,14 @@
             }
           },
           "fertilizer": {
-            ".validate": "newData.hasChildren(['level', 'low', 'updatedAt'])",
+            ".validate": "newData.hasChildren(['low', 'updatedAt'])",
             "level": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
             },
             "low": {
+              ".validate": "newData.isBoolean()"
+            },
+            "sensorOk": {
               ".validate": "newData.isBoolean()"
             },
             "updatedAt": {
