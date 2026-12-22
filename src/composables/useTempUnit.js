@@ -26,6 +26,11 @@ export function initTempUnit() {
 
   tempUnit.value = getInitial()
 
+  // Follow a change made in another tab.
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && e.newValue !== null) tempUnit.value = e.newValue === 'F' ? 'F' : 'C'
+  })
+
   watch(tempUnit, (value) => {
     localStorage.setItem(STORAGE_KEY, value)
   })

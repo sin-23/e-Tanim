@@ -27,6 +27,11 @@ export function initDarkMode() {
   isDarkMode.value = getInitial()
   apply(isDarkMode.value)
 
+  // Follow a change made in another tab.
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && e.newValue !== null) isDarkMode.value = e.newValue === 'true'
+  })
+
   watch(isDarkMode, (value) => {
     apply(value)
     localStorage.setItem(STORAGE_KEY, String(value))
