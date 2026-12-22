@@ -247,7 +247,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { useRouter }      from 'vue-router'
 import { useVuelidate }   from '@vuelidate/core'
 import {
@@ -257,6 +257,7 @@ import {
   helpers,
 }                         from '@vuelidate/validators'
 import { auth }           from '@/firebase'
+import { registering }    from '@/auth/useAuth'
 import {
   createUserWithEmailAndPassword,
   updateProfile,
@@ -265,6 +266,7 @@ import DeviceAccessGate      from '@/components/DeviceAccessGate.vue'
 import { joinDeviceBySystemCode } from '@/auth/useDeviceAccessCode'
 
 const router = useRouter()
+onUnmounted(() => { registering.value = false })
 
 // ── Form state ────────────────────────────────────────────────────────────────
 const displayName     = ref('')
@@ -370,6 +372,7 @@ async function handleRegister() {
 
   serverError.value = ''
   loading.value = true
+  registering.value = true
   try {
     const cred = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value)
 
@@ -396,6 +399,7 @@ async function handleRegister() {
     success.value = true
     setTimeout(redirectAfterRegister, 2200)
   } catch (err) {
+    registering.value = false
     console.error('Register failed:', err.code, err.message)
     serverError.value = friendlyError(err.code)
   } finally {

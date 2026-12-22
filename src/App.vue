@@ -13,12 +13,12 @@
       v-if="offline || loadProblem"
       role="alert"
       class="fixed bottom-0 inset-x-0 z-[90] flex flex-wrap items-center justify-center gap-3 px-4 py-3
-             border-t border-garden-border bg-garden-surface text-sm font-semibold text-garden-danger"
+             bg-garden-warn text-sm font-semibold text-garden-surface"
     >
       {{ offline ? 'No connection. Data may be missing or out of date.'
         : loadProblem === 'denied' ? 'This account does not have access to some of this data.'
         : 'Something did not load.' }}
-      <button v-if="!offline" type="button" :class="BUTTON" @click="reload">Reload</button>
+      <button v-if="!offline" type="button" class="min-h-[44px] px-4 rounded-xl border border-current font-semibold" @click="reload">Reload</button>
     </div>
 
     <!-- Firebase not configured -->
@@ -92,7 +92,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppNavBar from '@/components/AppNavBar.vue'
 import SidebarNav from '@/components/SidebarNav.vue'
 import { isConfigured } from '@/firebase'
-import { loggingOut, currentUser, useAuth } from '@/auth/useAuth'
+import { loggingOut, currentUser, registering, useAuth } from '@/auth/useAuth'
 import { unitStatus } from '@/composables/useSystemId'
 import { loadProblem, offline } from '@/composables/useLoadProblem'
 import { isNavigating } from '@/router'
@@ -117,6 +117,11 @@ async function signOut() {
   router.push({ name: 'login' })
 }
 // A problem belongs to the session it happened in.
-watch(currentUser, () => { loadProblem.value = null })
+watch(currentUser, (user) => {
+  loadProblem.value = null
+  // Signed in or out elsewhere, such as in another tab.
+  if (!user && route.meta.requiresAuth) router.push({ name: 'login' })
+  if (user && route.meta.requiresGuest && !registering.value) router.push(route.query.redirect || '/dashboard')
+})
 
 </script>

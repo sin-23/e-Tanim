@@ -25,7 +25,7 @@
         </div>
         <div>
           <div class="text-lg font-extrabold tracking-tight leading-none">e-Tanim</div>
-          <div class="text-[0.75rem] text-white/50 font-medium tracking-widest uppercase mt-0.5">
+          <div class="text-[0.75rem] text-white/70 font-medium tracking-widest uppercase mt-0.5">
             Smart Garden AI
           </div>
         </div>
@@ -52,11 +52,11 @@
         :aria-current="isActive(item.id) ? 'page' : undefined"
         class="w-full min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 text-left"
         :class="isActive(item.id)
-          ? 'bg-garden-primary text-white shadow-sm'
-          : 'text-white/60 hover:text-white hover:bg-white/8'"
+          ? 'bg-white/20 dark:bg-garden-primary text-white shadow-sm'
+          : 'text-white/75 hover:text-white hover:bg-white/10'"
         @click="$emit('close')"
       >
-        <span :class="isActive(item.id) ? 'text-white' : 'text-white/50'" v-html="item.icon" />
+        <span :class="isActive(item.id) ? 'text-white' : 'text-white/70'" v-html="item.icon" />
         {{ item.label }}
       </router-link>
 

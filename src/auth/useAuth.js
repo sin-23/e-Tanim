@@ -25,6 +25,10 @@ export const authLoading = ref(true)
 // requiresGuest check, since currentUser hasn't gone null yet.
 export const loggingOut = ref(false)
 
+// True while this tab is creating an account, so it stays on the registration
+// page until that page is done.
+export const registering = ref(false)
+
 let _authReadyPromise = null
 
 // ── One-time initializer — call in main.js ────────────────────────────────────

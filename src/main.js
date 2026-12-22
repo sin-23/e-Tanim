@@ -26,6 +26,10 @@ async function bootstrap() {
     watchConnection(db, () => {
       if (unitStatus.value === 'error' && currentUser.value) loadSystemId(currentUser.value.uid)
     })
+    // An account that was still being linked in another tab is read again on return.
+    window.addEventListener('focus', () => {
+      if (unitStatus.value === 'none' && currentUser.value) loadSystemId(currentUser.value.uid)
+    })
     // Block render until Firebase Auth fires its first state change.
     // Prevents the login page from flashing for already-logged-in users.
     // Never wait forever: if Firebase is unreachable the app still renders.
