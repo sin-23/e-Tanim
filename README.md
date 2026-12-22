@@ -29,7 +29,7 @@ Related repositories: `esp32_firmware` (ESP32 control logic) and `eTanim-inferen
 | Reservoir levels | Water and fertilizer level bars, an editable alert level (5 to 95%, default 30%), stale-data detection |
 | Misting status | Manual state, highland reading against thresholds, water-reservoir lockout |
 | Harvest maturity | Underripe, ripe and damaged counts per crop from the Mini PC, READY TO HARVEST badge |
-| Notifications | Bell with unread badge for `reservoir_low` and `harvest_ready` |
+| Notifications | Bell with unread badge for `reservoir_low`, `reservoir_sensor` and `harvest_ready` |
 | Activity log | Shared, append-only feed of manual actions, timer shutoffs, threshold and schedule changes, tagged with who did them |
 | Display | Dark mode, °C/°F toggle (all stored values stay in °C) |
 
@@ -151,7 +151,7 @@ The database layout follows the schema in the paper (Section 2.2, Database Desig
 | `config/reservoir_low` (+ `_updated`) | `water`, `fertilizer` (whole numbers, 5 to 95) | Dashboard (members) | Dashboard. The firmware does not read it |
 | `reservoirs/{water\|fertilizer}` | `level` (0–100), `low`, `updatedAt` | ESP32 | Dashboard |
 | `detections/{tomato\|eggplant\|bell_pepper}` | `underripe`, `ripe`, `damaged`, `confidence` (0–1), `updatedAt` | Mini PC | Dashboard |
-| `notifications/{id}` | `type` (`reservoir_low` \| `harvest_ready`), `source`, `message`, `createdAt` | ESP32 or Mini PC | Dashboard |
+| `notifications/{id}` | `type` (`reservoir_low` \| `reservoir_sensor` \| `harvest_ready`), `source`, `message`, `createdAt` | ESP32 or Mini PC | Dashboard |
 | `deviceAccessCodes/{code}` | `systemId`, `active`, `members/{uid}` | You (by hand); each account adds its own uid under `members` | Registration page (public read) |
 | `users/{uid}` | `systemId`, `code` (plus `email`, `displayName`, `lastLogin` written at sign-in) | The account itself | Signed-in users |
 
