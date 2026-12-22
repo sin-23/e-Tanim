@@ -36,6 +36,10 @@ function rollUp(periods) {
   return out
 }
 
+// Results are kept for 5 minutes per unit and range; Refresh reads again.
+const CACHE_MS = 5 * 60 * 1000
+const cache = new Map()
+
 export function useZonePeriodAverages() {
   const rows = ref([])          // [{ date, lowland: { daily, morning, afternoon, night }, highland: {...} }], newest first
   const state = ref('loading')  // 'loading' | 'ready' | 'empty' | 'error'
@@ -50,7 +54,7 @@ export function useZonePeriodAverages() {
   })
 
   /** range: { from, to } as 'YYYY-MM-DD' in garden time, or null for no limit. */
-  async function load(range = {}) {
+  async function load(range = {}, { fresh = false } = {}) {
     state.value = 'loading'
     try {
       if (!systemId.value) throw new Error('Not joined to a unit yet.')
@@ -58,6 +62,13 @@ export function useZonePeriodAverages() {
       const clauses = []
       if (range.from) clauses.push(where('date', '>=', range.from))
       if (range.to)   clauses.push(where('date', '<=', range.to))
+      const key = `${systemId.value}|${range.from ?? ''}|${range.to ?? ''}`
+      const hit = cache.get(key)
+      if (!fresh && hit && Date.now() - hit.at < CACHE_MS) {
+        ({ rows: rows.value, skipped: skipped.value, why: skippedReason.value, truncated: truncated.value } = hit)
+        state.value = rows.value.length ? 'ready' : 'empty'
+        return
+      }
       // One field for the range and the sort, so no composite index is needed.
       const snap = await getDocs(query(parts[0], ...clauses, orderBy('date', 'desc'), limit(MAX_DOCS)))
       truncated.value = snap.size >= MAX_DOCS
@@ -81,6 +92,7 @@ export function useZonePeriodAverages() {
           r.highland.daily = rollUp(r.highland)
           return r
         })
+      cache.set(key, { at: Date.now(), rows: rows.value, skipped: bad, why, truncated: truncated.value })
       state.value = rows.value.length ? 'ready' : 'empty'
     } catch (err) {
       console.error('Failed to load zone period averages:', err)

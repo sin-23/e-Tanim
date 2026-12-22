@@ -29,7 +29,7 @@ export const SENSOR_STALE_MS = 60 * 1000
 
 export function useMisting() {
   startServerTime()
-  const manualOn   = ref(false)
+  const flagOn     = ref(false)
   const runSeconds = ref(null)   // control/relay_mist_seconds
   const runAt      = ref(null)   // control/relay_mist_at (server time, ms)
   const config     = ref({ ...MISTING_DEFAULTS })
@@ -54,7 +54,7 @@ export function useMisting() {
         unsubs.push(() => off(r, 'value', cb))
       }
 
-      watch('control/relay_mist', (s) => { manualOn.value = s.val() === true; loading.value = false })
+      watch('control/relay_mist', (s) => { flagOn.value = s.val() === true; loading.value = false })
       watch('control/relay_mist_seconds', (s) => { runSeconds.value = typeof s.val() === 'number' ? s.val() : null })
       watch('control/relay_mist_at',      (s) => { runAt.value = typeof s.val() === 'number' ? s.val() : null })
 
@@ -93,6 +93,10 @@ export function useMisting() {
     !sensorStale.value && typeof sensors.value.humidity === 'number' &&
     sensors.value.humidity <= config.value.humidityOn
   )
+
+  // Off once the run time is up, even before the unit confirms.
+  const manualOn = computed(() => flagOn.value &&
+    (runRemainingMs(runAt.value, runSeconds.value, now.value) ?? 1) > 0)
 
   // Seconds left on a timed manual run (null when untimed).
   const manualRemainingS = computed(() =>

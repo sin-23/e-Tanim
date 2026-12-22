@@ -11,29 +11,50 @@
       <DetectionCard v-for="crop in detections" :key="crop.id" :detection="crop" :show-fruit-log="false" />
     </div>
 
-    <section class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm p-4">
-      <div class="grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_1.5fr_1.2fr] gap-3">
-        <label v-for="filter in filterOptions" :key="filter.key" class="text-[0.75rem] font-bold text-garden-dim">{{ filter.label }}
-          <select v-model="filters[filter.key]" :class="inputCls">
-            <option v-for="option in filter.options" :key="option">{{ option }}</option>
-          </select>
-        </label>
-        <label class="col-span-2 lg:col-span-1 text-[0.75rem] font-bold text-garden-dim">Fruit ID
-          <input v-model="filters.search" :class="inputCls" placeholder="Search ID" />
-        </label>
-        <div class="col-span-2 lg:col-span-1">
-          <div class="text-[0.75rem] font-bold text-garden-dim">Sort</div>
-          <div class="flex gap-2">
-            <select v-model="filters.sort" :class="inputCls">
+    <!-- Same layout as the Activity Log filter bar -->
+    <section class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm p-3 sm:p-4 space-y-3" aria-label="Filter the fruit">
+      <div class="flex flex-col gap-2 lg:flex-row lg:items-center">
+        <div :class="[FIELD_CLS, 'lg:flex-1']">
+          <input v-model="filters.search" type="search" autocomplete="off" aria-label="Search fruit ID" placeholder="Search fruit ID"
+            class="min-w-0 flex-1 rounded-xl bg-transparent px-3 py-2 text-xs font-semibold text-garden-text placeholder:text-garden-dim focus:outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <label :class="[FIELD_CLS, 'flex-1 lg:w-[14rem]']">
+            <span :class="PREFIX_CLS">Sort</span>
+            <select v-model="filters.sort" :class="SELECT_CLS">
               <option v-for="s in SORTS" :key="s">{{ s }}</option>
             </select>
-            <button
-              type="button"
-              class="touch-44 mt-1.5 w-11 flex-shrink-0 rounded-xl border border-garden-border bg-garden-surface text-garden-dim hover:text-garden-primary"
-              :aria-label="sortDir === 'asc' ? 'Sort descending' : 'Sort ascending'"
-              @click="sortDir = sortDir === 'asc' ? 'desc' : 'asc'"
-            >{{ sortDir === 'asc' ? '↑' : '↓' }}</button>
-          </div>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" :class="CHEVRON_CLS" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </label>
+          <button
+            type="button"
+            class="touch-44 w-11 flex-shrink-0 rounded-xl border border-garden-border bg-garden-surface text-garden-dim hover:text-garden-primary"
+            :aria-label="sortDir === 'asc' ? 'Sort descending' : 'Sort ascending'"
+            @click="sortDir = sortDir === 'asc' ? 'desc' : 'asc'"
+          >{{ sortDir === 'asc' ? '↑' : '↓' }}</button>
+        </div>
+      </div>
+
+      <div role="group" aria-label="Crop" class="flex flex-wrap gap-2">
+        <button
+          v-for="c in filterOptions[0].options" :key="c" type="button" :aria-pressed="filters.crop === c"
+          class="touch-44 px-3.5 py-1.5 rounded-full border text-xs font-bold transition-colors"
+          :class="filters.crop === c ? 'bg-garden-primary border-garden-primary text-white' : 'bg-garden-surface border-garden-border text-garden-dim hover:text-garden-text hover:bg-garden-base'"
+          @click="filters.crop = c"
+        >{{ c }}</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-garden-border">
+        <label v-for="filter in filterOptions.slice(1)" :key="filter.key" :class="[FIELD_CLS, 'w-full sm:w-[14rem]']">
+          <span :class="PREFIX_CLS">{{ filter.label }}</span>
+          <select v-model="filters[filter.key]" :class="SELECT_CLS">
+            <option v-for="option in filter.options" :key="option">{{ option }}</option>
+          </select>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" :class="CHEVRON_CLS" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </label>
+        <div class="flex w-full items-center justify-between gap-3 sm:w-auto sm:ml-auto">
+          <span role="status" aria-atomic="true" class="text-[0.75rem] font-semibold text-garden-dim">{{ filteredFruits.length }} of {{ fruitRows.length }} fruit</span>
+          <button v-if="hasFilters" type="button" class="touch-44 px-3 py-1.5 rounded-xl text-[0.75rem] font-bold text-garden-primary hover:bg-garden-base" @click="clearAll">Clear filters</button>
         </div>
       </div>
     </section>
@@ -189,6 +210,13 @@ const STAGE_RANK = { underripe: 1, ripe: 2, damaged: 3 }
 
 const filters = reactive({ crop: 'All crops', stage: 'All stages', status: 'All statuses', search: '', sort: 'Last seen' })
 const sortDir = ref('desc')
+const FIELD_CLS = 'relative flex w-full items-center min-h-10 rounded-xl border border-garden-border bg-garden-surface focus-within:ring-2 focus-within:ring-garden-primary-text'
+const PREFIX_CLS = 'pl-3 text-[0.75rem] font-bold text-garden-dim whitespace-nowrap'
+const SELECT_CLS = 'min-w-0 flex-1 appearance-none rounded-xl bg-garden-surface py-2 pl-2 pr-8 text-xs font-semibold text-garden-text truncate cursor-pointer focus:outline-none'
+const CHEVRON_CLS = 'pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-garden-dim'
+const hasFilters = computed(() => filters.crop !== 'All crops' || filters.stage !== 'All stages' ||
+  filters.status !== 'All statuses' || !!filters.search.trim())
+function clearAll() { Object.assign(filters, { crop: 'All crops', stage: 'All stages', status: 'All statuses', search: '' }) }
 const busyKey = ref(null)
 
 const filterOptions = computed(() => [
@@ -196,7 +224,6 @@ const filterOptions = computed(() => [
   { key: 'stage',  label: 'Stage',  options: ['All stages', 'Underripe', 'Ripe', 'Damaged'] },
   { key: 'status', label: 'Status', options: ['All statuses', ...Object.values(FRUIT_STATUS)] },
 ])
-const inputCls = 'mt-1.5 w-full rounded-xl border border-garden-border bg-garden-surface px-3 py-2 text-xs font-semibold text-garden-text focus:outline-none focus:border-garden-primary'
 const headers = ['Fruit ID', 'Crop', 'Stage', 'Confidence', 'First seen', 'Last seen', 'Status', 'Snapshot', 'Actions']
 
 const loading = computed(() => detections.value.every(d => d.loading))

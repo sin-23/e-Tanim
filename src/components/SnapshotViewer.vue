@@ -98,10 +98,15 @@ watch(state, (s) => {
 const canRequest = computed(() => ['missing', 'timedout', 'failed'].includes(state.value) && !!props.entry.framePath)
 const miniPcDown = computed(() => props.miniPc.loaded && !props.miniPc.online)
 const limitReached = computed(() => props.requestsLeft === 0)
-const requestAllowed = computed(() => !miniPcDown.value && !limitReached.value)
+// Requests still waiting, so one person cannot use up the daily uploads at once.
+const MAX_WAITING = 5
+const tooMany = computed(() => Object.values(props.requestsByPath)
+  .filter(r => now.value - r.requestedAt < REQUEST_TIMEOUT_MS).length >= MAX_WAITING)
+const requestAllowed = computed(() => !miniPcDown.value && !limitReached.value && !tooMany.value)
 const blockedReason = computed(() => {
   if (miniPcDown.value) return 'The Mini PC is offline. Request the snapshot again when it is back.'
   if (limitReached.value) return 'The daily request limit is reached. Try again tomorrow.'
+  if (tooMany.value) return `${MAX_WAITING} requests are waiting. Try again when one arrives.`
   return ''
 })
 

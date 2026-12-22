@@ -6,13 +6,13 @@
         <span class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Relay Status</span>
         <span
           class="px-2.5 py-1 rounded-full text-[0.75rem] font-semibold border"
-          :class="relayOn
+          :class="running
             ? 'bg-garden-good/15 text-garden-good border-garden-good/40'
             : 'bg-garden-base text-garden-dim border-garden-border'"
-        >{{ relayOn ? 'RUNNING' : 'OFF' }}</span>
+        >{{ running ? 'RUNNING' : 'OFF' }}</span>
       </div>
       <p class="text-[0.75rem] text-garden-dim leading-snug">
-        {{ relayOn
+        {{ running
           ? 'The relay is currently active. Watering in progress.'
           : 'Relay is off. Awaiting next watering cycle.' }}
       </p>
@@ -57,9 +57,8 @@
       </div>
 
       <!-- ── FORCED ON body ─────────────────────────────────────────────── -->
-      <div v-if="relayOn" class="flex-1 flex flex-col gap-4">
+      <div v-if="running" class="flex-1 flex flex-col gap-4">
         <div class="flex flex-col justify-center min-h-[4.25rem]">
-          <template v-if="leftMs > 0">
             <div class="flex items-baseline justify-between gap-2 mb-2 text-garden-good-ink">
               <span class="text-sm font-bold">Pump running</span>
               <span class="text-2xl font-extrabold font-mono">{{ secondsLeft }} s left</span>
@@ -71,10 +70,6 @@
             >
               <div class="h-full bg-garden-good" :style="{ width: `${barPercent}%` }" />
             </div>
-          </template>
-          <p v-else class="text-sm text-garden-text text-center leading-snug">
-            {{ unconfirmed ? UNCONFIRMED_TEXT : TIME_UP_TEXT }}
-          </p>
         </div>
 
         <!-- Locked while running: turning OFF is never blocked -->
@@ -118,6 +113,9 @@
 
       <!-- ── Idle body ───────────────────────────────────────────────────── -->
       <div v-else class="flex-1 flex flex-col gap-4">
+        <p v-if="relayOn || notConfirmed" class="text-sm text-garden-text text-center leading-snug">
+          {{ notConfirmed ? UNCONFIRMED_TEXT : TIME_UP_TEXT }}
+        </p>
         <RunSecondsStepper ref="stepper" v-model="inputSeconds" :disabled="locked" />
 
         <!-- Locked: a clearly different, explained state instead of the ON button.
@@ -421,7 +419,7 @@ const tempOffDisplay = computed({
 // only confirmation the run ended, so the card waits for it.
 const UNCONFIRMED_AFTER_MS = 15000
 const TIME_UP_TEXT = 'Time is up. Waiting for the unit to confirm it stopped.'
-const UNCONFIRMED_TEXT = 'The unit has not confirmed. Press Turn off to clear the run.'
+const UNCONFIRMED_TEXT = 'The unit did not confirm. Check that it is powered and online.'
 
 const runSeconds = ref(null)
 const runAt      = ref(null)
@@ -434,6 +432,10 @@ const leftMs = computed(() => {
 })
 const secondsLeft = computed(() => Math.min(runSeconds.value ?? 0, Math.ceil(Math.max(0, leftMs.value) / 1000)))
 const barPercent  = computed(() => runSeconds.value ? Math.min(100, Math.max(0, leftMs.value / (runSeconds.value * 10))) : 0)
+// On only while time is left; with no run details, until the confirmation window closes.
+const running = computed(() => relayOn.value && (
+  runRemainingMs(runAt.value, runSeconds.value, now.value) === null ? !unconfirmed.value : leftMs.value > 0))
+const notConfirmed = ref(false)
 const unconfirmed = computed(() => {
   const known = runRemainingMs(runAt.value, runSeconds.value, now.value)
   const overdue = known === null ? now.value - onSince : -known
@@ -442,8 +444,14 @@ const unconfirmed = computed(() => {
 
 // One hidden status line: start, 10 s left, time up, not confirmed, stop. Never every second.
 const announcement = ref('')
+watch(() => relayOn.value && unconfirmed.value, (late) => {
+  if (!late || props.readonly) return
+  notConfirmed.value = true
+  writeRelay(false)
+})
+
 watch([relayOn, leftMs, unconfirmed], ([on, left, late], [wasOn, wasLeft, wasLate]) => {
-  if (!on) { if (wasOn) announcement.value = 'Pump stopped.'; return }
+  if (!on) { if (wasOn) announcement.value = notConfirmed.value ? UNCONFIRMED_TEXT : 'Pump stopped.'; return }
   if (late && (!wasLate || !wasOn)) announcement.value = UNCONFIRMED_TEXT
   else if (left > 0 && (!wasOn || wasLeft <= 0)) announcement.value = 'Pump running.'
   else if (left > 0 && left <= 10000 && wasLeft > 10000) announcement.value = '10 seconds left.'
@@ -624,6 +632,7 @@ function restoreDefaults() {
 
 async function turnOnRelay() {
   if (props.locked) return   // interlock: never start a pump on a low reservoir
+  notConfirmed.value = false
   loading.value = true
   const secs    = inputSeconds.value
   const ok      = await writeRelay(true, secs)
@@ -651,7 +660,7 @@ function closeSettings() {
 }
 
 async function handleClick() {
-  if (!relayOn.value) {
+  if (!running.value) {
     if (props.locked) return
     const secs = inputSeconds.value
     if (!Number.isInteger(secs) || !inRange(secs, RUN_SECONDS_RANGE)) {

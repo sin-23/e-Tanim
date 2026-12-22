@@ -13,7 +13,7 @@
       </div>
       <div class="ml-auto">
         <button type="button" class="whitespace-nowrap px-3 py-2 rounded-xl border border-garden-border text-xs font-bold text-garden-dim hover:text-garden-primary"
-                :disabled="state === 'loading'" @click="reload">Refresh</button>
+                :disabled="state === 'loading'" @click="reload(true)">Refresh</button>
       </div>
     </div>
 
@@ -105,7 +105,7 @@ const view = ref('combined')
 const period = ref('daily')
 const periodLabel = computed(() => PERIOD_OPTIONS.find(p => p.id === period.value).label)
 
-const reload = () => load({ from: range.value.from, to: range.value.to })
+const reload = (fresh) => load({ from: range.value.from, to: range.value.to }, { fresh })
 // The picker fills in the dates when it mounts, which triggers the first load.
 watch(range, () => { if (systemId.value) reload() }, { deep: true })
 watch(systemId, (id) => { if (id) { loadThresholds(); if (range.value.from || range.value.preset === 'all') reload() } })
