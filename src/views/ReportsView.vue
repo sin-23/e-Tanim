@@ -60,6 +60,7 @@
           </div>
         </div>
       </div>
+      <p v-if="status === 'problem'" class="w-full text-right text-[0.75rem] font-semibold text-garden-warn">{{ lastDetail }}</p>
     </div>
     <!-- Read out by screen readers; the visible status is inside the Export button. -->
     <p class="sr-only" role="status" aria-live="polite">{{ liveMsg }}</p>

@@ -40,6 +40,7 @@ export function useZonePeriodAverages() {
   const rows = ref([])          // [{ date, lowland: { daily, morning, afternoon, night }, highland: {...} }], newest first
   const state = ref('loading')  // 'loading' | 'ready' | 'empty' | 'error'
   const skipped = ref(0)        // documents ignored because they failed validation
+  const skippedReason = ref('') // why the first of them failed
   const truncated = ref(false)  // true when the document limit was reached
   // Misting thresholds (highland only): config/misting. Defaults match useMisting.js.
   const misting = ref({ ...MISTING_DEFAULTS })
@@ -62,15 +63,16 @@ export function useZonePeriodAverages() {
       truncated.value = snap.size >= MAX_DOCS
 
       const byDate = new Map()
-      let bad = 0
+      let bad = 0, why = ''
       for (const d of snap.docs) {
         const v = validateAveragePayload(d.data())
-        if (!v.ok) { bad++; continue }
+        if (!v.ok) { bad++; why ||= v.error; continue }
         const a = v.data
         if (!byDate.has(a.date)) byDate.set(a.date, { date: a.date, lowland: {}, highland: {} })
         byDate.get(a.date)[a.zone][a.period] = a
       }
       skipped.value = bad
+      skippedReason.value = why
 
       rows.value = [...byDate.values()]
         .sort((x, y) => (x.date < y.date ? 1 : -1))
@@ -113,5 +115,5 @@ export function useZonePeriodAverages() {
     }
   }
 
-  return { rows, state, skipped, truncated, thresholds, misting, load, loadThresholds }
+  return { rows, state, skipped, skippedReason, truncated, thresholds, misting, load, loadThresholds }
 }

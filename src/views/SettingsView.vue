@@ -3,7 +3,6 @@
 
     <div class="mb-2">
       <h1 class="text-xl font-extrabold text-garden-text">Settings</h1>
-      <p class="text-sm text-garden-dim mt-0.5">Your account and display preferences for the e-Tanim dashboard.</p>
     </div>
 
     <!-- ══════════════════════════════════════════════════════

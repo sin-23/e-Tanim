@@ -39,10 +39,6 @@
       <p v-if="m.configFrom.value === 'default'" class="text-[0.75rem] text-garden-dim mt-1">
         No thresholds saved yet — showing defaults.
       </p>
-      <p class="text-[0.75rem] text-garden-dim mt-1">
-        Auto mode is estimated from the highland DHT22 reading. Manual override and thresholds are on the
-        <router-link to="/irrigation" class="text-garden-primary font-semibold hover:underline">Irrigation page</router-link>.
-      </p>
     </template>
   </article>
 </template>

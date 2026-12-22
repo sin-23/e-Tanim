@@ -209,7 +209,7 @@ const METRICS = [
  * smStop, vpdGate. toTemp: Celsius -> display unit. meta: { systemId, from, to, unit, rangeLabel }.
  * Returns the file entry for downloadFiles.
  */
-function drawSensors(pdf, { rows, thresholds, toTemp, meta }) {
+function drawSensors(pdf, { rows, thresholds, misting, toTemp, meta }) {
   pdf.section('Sensor Averages report')
   const asc = [...rows].sort((a, b) => (a.date < b.date ? -1 : 1))
   const unit = (m) => m.unit ?? `°${meta.unit}`
@@ -264,11 +264,24 @@ function drawSensors(pdf, { rows, thresholds, toTemp, meta }) {
         { label: 'Highland', data: H, color: 'sky' },
       ]
       if (m.key === 'soilMoisture') {
-        sets.push({ label: `Lowland normal start (${lo.smNormal}%)`, data: labels.map(() => lo.smNormal), color: 'primary', dashed: true, width: 1.2 })
-        sets.push({ label: `Highland normal start (${hi.smNormal}%)`, data: labels.map(() => hi.smNormal), color: 'sky', dashed: true, width: 1.2 })
+        sets.push({ label: `Lowland: irrigation starts at or below ${lo.smNormal}%`, data: labels.map(() => lo.smNormal), color: 'primary', dashed: true, width: 1.2 })
+        sets.push({ label: `Highland: irrigation starts at or below ${hi.smNormal}%`, data: labels.map(() => hi.smNormal), color: 'sky', dashed: true, width: 1.2 })
+      }
+      // Same reference lines and wording as the combined view on screen.
+      if (m.key === 'humidity') {
+        sets.push({ label: `Highland: misting starts at or below ${misting.humidityOn}%`, data: labels.map(() => misting.humidityOn), color: 'sky', dashed: true, width: 1.2 })
+      }
+      if (m.key === 'temperature') {
+        const on = Math.round(toTemp(misting.tempOn) * 10) / 10
+        sets.push({ label: `Highland: misting starts at or above ${on}°${meta.unit}`, data: labels.map(() => on), color: 'sky', dashed: true, width: 1.2 })
       }
       if (m.key === 'vpd') {
-        sets.push({ label: `VPD gate (${lo.vpdGate} kPa)`, data: labels.map(() => lo.vpdGate), color: 'danger', dashed: true, width: 1.2 })
+        const gate = (label, v, color) => sets.push({ label, data: labels.map(() => v), color, dashed: true, width: 1.2 })
+        if (lo.vpdGate === hi.vpdGate) gate(`Irrigation needs VPD of ${lo.vpdGate} kPa or more`, lo.vpdGate, 'danger')
+        else {
+          gate(`Lowland: irrigation needs VPD of ${lo.vpdGate} kPa or more`, lo.vpdGate, 'primary')
+          gate(`Highland: irrigation needs VPD of ${hi.vpdGate} kPa or more`, hi.vpdGate, 'sky')
+        }
       }
       pic = chartPicture(labels, sets, { yTitle: unit(m) })
     }

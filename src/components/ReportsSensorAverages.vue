@@ -24,7 +24,7 @@
 
     <template v-else>
       <p v-if="skipped" class="text-[0.75rem] font-semibold text-garden-warn">
-        {{ skipped }} stored average{{ skipped === 1 ? ' was' : 's were' }} ignored because the values were not valid.
+        {{ skipped }} stored average{{ skipped === 1 ? ' was' : 's were' }} ignored. First problem: {{ skippedReason }}
       </p>
       <p v-if="truncated" class="text-[0.75rem] font-semibold text-garden-warn">
         Only the newest {{ MAX_SHOWN }} stored averages are loaded. Narrow the range to see older ones.
@@ -99,7 +99,7 @@ const METRICS = [
 ]
 const unitOf = (m) => m.unit ?? `°${tempUnit.value}`
 
-const { rows, state, skipped, truncated, thresholds, misting, load, loadThresholds } = useZonePeriodAverages()
+const { rows, state, skipped, skippedReason, truncated, thresholds, misting, load, loadThresholds } = useZonePeriodAverages()
 const range = ref({ preset: '30d', from: null, to: null })
 const view = ref('combined')
 const period = ref('daily')
@@ -204,7 +204,7 @@ async function buildExport(all = false, format = 'csv') {
   const rangeLabel = all || range.value.preset === 'all' ? 'all dates with data' : null
   if (format === 'pdf' || format === 'pdf-part') {
     const args = {
-      rows: list, thresholds: thresholds.value, toTemp: (v) => celsiusToDisplay(v, 2),
+      rows: list, thresholds: thresholds.value, misting: misting.value, toTemp: (v) => celsiusToDisplay(v, 2),
       meta: { systemId: systemId.value, from, to, unit, rangeLabel, name: exportName(systemId.value, from, to, 'averages_report', 'pdf') },
     }
     // 'pdf-part': the data for one section of the combined report (scope Everything), not a file.

@@ -2,9 +2,6 @@
   <div class="w-full max-w-sm">
     <div class="mb-6">
       <h2 class="text-2xl font-semibold text-garden-text mb-1.5">Verify Your System</h2>
-      <p class="text-sm font-medium text-garden-dim">
-        Scan the QR code on your e-Tanim unit to create an account for it.
-      </p>
     </div>
 
     <!-- ── Camera scan panel ─────────────────────────────────────────── -->
@@ -76,9 +73,6 @@
                focus:ring-2 focus:ring-garden-primary/30 transition-all uppercase tracking-wider"
         @keydown.enter="submitManual"
       />
-      <p class="mt-1.5 text-[0.75rem] text-garden-dim">
-        Printed on the label next to the QR code on your e-Tanim enclosure.
-      </p>
 
       <button
         class="w-full mt-4 py-2.5 rounded-xl bg-garden-primary text-white font-medium text-sm

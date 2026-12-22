@@ -34,9 +34,6 @@
             AI-Assisted Integrated<br />
             <span class="text-green-400">Crop Management System</span>
           </h1>
-          <p class="text-sm text-white/50 font-medium leading-relaxed mb-8">
-            Monitor sensor readings, automate irrigation, fertilization, and misting, and get AI-powered harvest detection, all from one dashboard.
-          </p>
         </div>
       </div>
     </div>

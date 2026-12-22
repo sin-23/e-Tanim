@@ -13,7 +13,7 @@
 // (decision log item 51). "Read" state is per browser (localStorage).
 import { reportLoadProblem } from '@/composables/useLoadProblem'
 import { sysPath, watchSystem, NO_UNIT_MESSAGE } from '@/composables/useSystemId'
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, effectScope } from 'vue'
 import { ref as dbRef, onValue as onDbValue, off as offDb, update as dbUpdate } from 'firebase/database'
 import { db } from '@/firebase'
 import { currentUser } from '@/auth/useAuth'
@@ -53,14 +53,21 @@ function writeDismissed(ids) {
 // the Dashboard Alerts list always shows every notification. Stored per browser, like the "read" state.
 const dismissedIds = ref(readDismissed())
 
+// One listener and one state for the bell, the Dashboard and Crop Monitor.
+let shared = null
 export function useNotifications() {
+  shared ??= effectScope(true).run(createNotifications)
+  return shared
+}
+
+function createNotifications() {
   const items = ref([])
   const loading = ref(true)
   const error = ref(null)
   const lastSeen = ref(readLastSeen())
   const now = ref(Date.now())
   const busyId = ref(null)   // id of the notification being resolved or undone
-  const nowTimer = setInterval(() => { now.value = Date.now() }, 30000)
+  setInterval(() => { now.value = Date.now() }, 30000)
 
   // Current state of the fruit behind each harvest_check, keyed 'crop/fruitId'.
   // Needed to decide whether Undo is still allowed. null = no such fruit.
@@ -98,6 +105,7 @@ export function useNotifications() {
   )
 
   watchSystem(() => {
+    items.value = []
     loading.value = true
     error.value = null
     let cancelled = false
@@ -138,12 +146,6 @@ export function useNotifications() {
     })
     return () => { cancelled = true; if (unsub) unsub() }
   }, () => { items.value = []; loading.value = false; error.value = NO_UNIT_MESSAGE })
-
-  onUnmounted(() => {
-    clearInterval(nowTimer)
-    for (const off of fruitUnsubs.values()) off()
-    fruitUnsubs.clear()
-  })
 
   // Undo stays available until the fruit's state changes again (item 51):
   //   not_harvested -> until the fruit is marked harvested again or not seen for 48 hours
