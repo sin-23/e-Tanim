@@ -196,6 +196,30 @@ const stats = (vals) => {
   return v.length ? { n: v.length, avg: v.reduce((a, b) => a + b, 0) / v.length, min: Math.min(...v), max: Math.max(...v) } : null
 }
 
+// ── Comparisons, as fixed sentences ────────────────────────────────────────
+// A week needs at least this many days with data on each side to be compared.
+const MIN_WEEK_DAYS = 3
+const daysBack = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10)
+
+/** points: [{ date, v }] oldest first, one zone. Highest and lowest day, then the last 7 days against the 7 before. */
+function trendSentences(name, points, lastDate, dec, unit) {
+  const p = points.filter(x => x.v !== null)
+  if (p.length < 2) return ''
+  const diffUnit = unit === '%' ? ' points' : ` ${unit}`
+  const hi = p.reduce((a, b) => (b.v > a.v ? b : a)), lo = p.reduce((a, b) => (b.v < a.v ? b : a))
+  let out = hi.v === lo.v ? '' : ` ${name} was highest on ${shortDate(hi.date)} and lowest on ${shortDate(lo.date)}.`
+  const mid = daysBack(lastDate, 7), start = daysBack(lastDate, 14)
+  const now = stats(p.filter(x => x.date > mid).map(x => x.v))
+  const before = stats(p.filter(x => x.date > start && x.date <= mid).map(x => x.v))
+  if (now && before && now.n >= MIN_WEEK_DAYS && before.n >= MIN_WEEK_DAYS) {
+    const d = Number((now.avg - before.avg).toFixed(dec))
+    out += d === 0
+      ? ` ${name}'s last 7 days averaged the same as the 7 days before.`
+      : ` ${name}'s last 7 days averaged ${Math.abs(d).toFixed(dec)}${diffUnit} ${d > 0 ? 'higher' : 'lower'} than the 7 days before.`
+  }
+  return out
+}
+
 // ── Sensor Averages report ──────────────────────────────────────────────────
 const METRICS = [
   { key: 'soilMoisture', title: 'Soil moisture', unit: '%',   dec: 1, what: 'soil moisture' },
@@ -257,6 +281,22 @@ function drawSensors(pdf, { rows, thresholds, misting, toTemp, meta }) {
       const kh = H.filter(v => v !== null && v < hi.vpdGate).length
       if (sl || sh) sentence += ` The air was below the VPD gate on ${kl} lowland day${kl === 1 ? '' : 's'} and ${kh} highland day${kh === 1 ? '' : 's'}, which are days when a normal watering session would not have started.`
     }
+    if (sl && sh) {
+      const d = Number((sh.avg - sl.avg).toFixed(m.dec))
+      sentence += d === 0 ? ' Both zones averaged the same.'
+        : ` The highland zone averaged ${Math.abs(d).toFixed(m.dec)}${unit(m) === '%' ? ' points' : ` ${unit(m)}`} ${d > 0 ? 'higher' : 'lower'} than the lowland zone.`
+    }
+    const last = asc.at(-1)?.date
+    for (const [name, vals] of [['The lowland zone', L], ['The highland zone', H]]) {
+      sentence += trendSentences(name, asc.map((r, i) => ({ date: r.date, v: vals[i] })), last, m.dec, unit(m))
+    }
+    // Misting reacts to single readings, so use each day's highest or lowest, not its average.
+    if (m.key === 'temperature' || m.key === 'humidity') {
+      const temp = m.key === 'temperature'
+      const extremes = asc.map(r => r.highland.daily?.[temp ? 'maximum' : 'minimum']?.[m.key]).filter(v => typeof v === 'number')
+      const k = extremes.filter(v => (temp ? v >= misting.tempOn : v <= misting.humidityOn)).length
+      if (extremes.length) sentence += ` Highland ${m.what} reached the misting level on ${k} of ${extremes.length} day${extremes.length === 1 ? '' : 's'}.`
+    }
     let pic = null
     if (sl || sh) {
       const sets = [
@@ -286,7 +326,7 @@ function drawSensors(pdf, { rows, thresholds, misting, toTemp, meta }) {
       pic = chartPicture(labels, sets, { yTitle: unit(m) })
     }
     // Heading, sentence and chart stay together on one page.
-    pdf.heading(m.title, 12 + 20 + (pic ? CW * pic.ratio : 0))
+    pdf.heading(m.title, 12 + 36 + (pic ? CW * pic.ratio : 0))
     pdf.text(sentence)
     if (pic) pdf.image(pic.url, pic.ratio)
   }
