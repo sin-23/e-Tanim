@@ -45,7 +45,7 @@ service cloud.firestore {
 
   // Ready for when create is opened. Shape: decision log items 10 and 46, checklist 3.4 and 9.6.
   function isValidAverage(data) {
-    return data.keys().hasAll(['zone', 'period', 'date', 'soilMoisture', 'temperature', 'humidity', 'vpd', 'minimum', 'maximum', 'sampleCount', 'createdAt'])
+    return data.keys().hasAll(['zone', 'period', 'date', 'soilMoisture', 'temperature', 'humidity', 'vpd', 'minimum', 'maximum', 'sampleCount'])
       && data.keys().hasOnly(['zone', 'period', 'date', 'soilMoisture', 'temperature', 'humidity', 'vpd', 'minimum', 'maximum', 'sampleCount', 'createdAt'])
       && data.zone in ['lowland', 'highland']
       && data.period in ['morning', 'afternoon', 'night']
@@ -56,9 +56,11 @@ service cloud.firestore {
       && data.humidity is number && data.humidity >= 0 && data.humidity <= 100
       && data.vpd is number && data.vpd >= 0 && data.vpd <= 10
       && data.minimum is map && data.maximum is map
+      && data.minimum.keys().hasAll(['soilMoisture', 'temperature', 'humidity', 'vpd'])
+      && data.maximum.keys().hasAll(['soilMoisture', 'temperature', 'humidity', 'vpd'])
       && data.minimum.keys().hasOnly(['soilMoisture', 'temperature', 'humidity', 'vpd'])
       && data.maximum.keys().hasOnly(['soilMoisture', 'temperature', 'humidity', 'vpd'])
       && data.sampleCount is int && data.sampleCount >= 1 && data.sampleCount <= 100000
-      && data.createdAt == request.time;
+      && (!('createdAt' in data) || data.createdAt == request.time);
   }
 }

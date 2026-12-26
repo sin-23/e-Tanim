@@ -169,7 +169,7 @@
     <div v-else class="space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <!-- Highland sensor detail, read from the same useMisting() composable
-             MistingStatusCard already uses. Title sits inside the card, no icon. -->
+             the misting card uses. Title sits inside the card, no icon. -->
         <div class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm p-4 flex flex-col">
           <div class="flex items-center justify-between gap-2 mb-3">
             <h3 class="text-sm font-semibold text-garden-text">Highland sensor</h3>

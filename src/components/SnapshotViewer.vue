@@ -29,7 +29,7 @@
           @click="sendRequest"
         >{{ state === 'requesting' ? 'Requesting…' : state === 'timedout' || state === 'failed' ? 'Request snapshot again' : 'Request snapshot' }}</button>
         <p v-if="blockedReason" class="text-[0.75rem] text-garden-warn-ink">{{ blockedReason }}</p>
-        <p v-else-if="typeof requestsLeft === 'number'" class="text-[0.75rem] text-garden-dim">{{ requestsLeft }} requests left today</p>
+        <p v-else-if="quotaText" class="text-[0.75rem] text-garden-dim">{{ quotaText }}</p>
       </div>
     </div>
   </BaseModal>
@@ -50,8 +50,6 @@ const props = defineProps({
   entry:         { type: Object, required: true },     // the entry being viewed
   requestsByPath: { type: Object, default: () => ({}) },
   miniPc:        { type: Object, default: () => ({ loaded: false, online: false }) },
-  // No data source yet (checklist 13.7): shown only when a number is given.
-  requestsLeft:  { type: Number, default: null },
 })
 defineEmits(['close'])
 
@@ -94,14 +92,22 @@ watch(state, (s) => {
 
 const canRequest = computed(() => ['missing', 'timedout', 'failed'].includes(state.value) && !!props.entry.framePath)
 const miniPcDown = computed(() => props.miniPc.loaded && !props.miniPc.online)
-const limitReached = computed(() => props.requestsLeft === 0)
+// null when the Mini PC has not reported a count for today; then nothing is shown or blocked.
+const requestsLeft = computed(() => props.miniPc.requestsLeft ?? null)
+const limitReached = computed(() => requestsLeft.value === 0)
+const quotaText = computed(() => {
+  const n = requestsLeft.value
+  if (n === null) return ''
+  const asOf = miniPcDown.value && props.miniPc.lastCycleAt ? ` (as of ${formatDateTime(props.miniPc.lastCycleAt)})` : ''
+  return `${n} ${n === 1 ? 'request' : 'requests'} left today${asOf}`
+})
 // Requests still waiting, so one person cannot use up the daily uploads at once.
 const MAX_WAITING = 5
 const tooMany = computed(() => Object.values(props.requestsByPath)
   .filter(r => !timedOut(r)).length >= MAX_WAITING)
 const requestAllowed = computed(() => !limitReached.value && !tooMany.value)
 const blockedReason = computed(() => {
-  if (limitReached.value) return 'The daily request limit is reached. Try again tomorrow.'
+  if (limitReached.value) return 'No requests left today, so this cannot be sent. Try again tomorrow.'
   if (tooMany.value) return `${MAX_WAITING} requests are waiting. Try again when one arrives.`
   return ''
 })
