@@ -25,7 +25,7 @@
         </div>
         <div>
           <div class="text-lg font-extrabold tracking-tight leading-none">e-Tanim</div>
-          <div class="text-[0.75rem] text-white/70 font-medium tracking-widest uppercase mt-0.5">
+          <div class="text-[0.75rem] text-white/70 font-medium mt-0.5">
             Smart Garden AI
           </div>
         </div>

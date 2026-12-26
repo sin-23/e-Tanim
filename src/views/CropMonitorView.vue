@@ -1,14 +1,7 @@
 <template>
   <div class="p-4 lg:p-6 space-y-5 pb-12">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-extrabold text-garden-text">Crop Monitor</h1>
-        <p class="text-sm text-garden-dim mt-0.5">Tracked fruit and harvest review from the Mini PC.</p>
-      </div>
-    </div>
-
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-      <DetectionCard v-for="crop in detections" :key="crop.id" :detection="crop" :show-fruit-log="false" />
+      <DetectionCard v-for="crop in detections" :key="crop.id" :detection="crop" />
     </div>
 
     <!-- Same layout as the Activity Log filter bar -->
@@ -62,7 +55,6 @@
     <section class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm overflow-hidden">
       <div class="px-4 py-3 border-b border-garden-border">
         <h2 class="text-sm font-extrabold text-garden-text">Fruit list</h2>
-        <p class="text-[0.75rem] text-garden-dim">{{ filteredFruits.length }} tracked fruit</p>
       </div>
 
       <div v-if="loading" class="p-10 text-center text-xs text-garden-dim">Loading tracked fruit…</div>
@@ -85,7 +77,7 @@
               <col class="w-[7rem]" /><col class="w-[9.5rem]" /><col class="w-[9.5rem]" />
               <col class="w-[13rem]" /><col class="w-[6.5rem]" /><col class="w-[8.5rem]" />
             </colgroup>
-            <thead class="bg-garden-base text-[0.75rem] uppercase tracking-wide text-garden-dim">
+            <thead class="bg-garden-base text-[0.75rem] text-garden-dim">
               <tr><th v-for="h in headers" :key="h" class="px-3 py-3 font-bold">{{ h }}</th></tr>
             </thead>
             <tbody class="divide-y divide-garden-border">

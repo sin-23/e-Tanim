@@ -72,7 +72,7 @@
         <span class="text-garden-dim">{{ isOpen(r.date) ? '▾' : '▸' }}</span>
       </button>
       <template v-for="part in cardParts(r)" :key="part.label">
-        <div class="mt-3 text-[0.75rem] font-bold uppercase tracking-wide text-garden-dim">{{ part.label }}</div>
+        <div class="mt-3 text-[0.75rem] font-bold text-garden-dim">{{ part.label }}</div>
         <div class="mt-1 grid grid-cols-[5rem_1fr_1fr] gap-x-2 gap-y-1.5 text-xs">
           <div />
           <div class="font-bold text-garden-dim text-center">Lowland</div>

@@ -1,6 +1,6 @@
 <template>
   <div>
-    <label :for="id" class="block text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">{{ label }}</label>
+    <label :for="id" class="block text-[0.75rem] font-bold text-garden-dim mb-1.5">{{ label }}</label>
     <div class="flex items-center gap-1.5">
       <button
         v-for="b in buttons" :key="b.dir" type="button"

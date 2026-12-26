@@ -28,7 +28,7 @@
         >
           <p v-if="menuDetail" role="alert" class="rounded-xl bg-garden-tint-warn p-3 text-[0.75rem] font-semibold text-garden-warn-ink">{{ menuDetail }}</p>
           <fieldset>
-            <legend class="text-[0.75rem] font-bold uppercase tracking-wider text-garden-dim mb-2">What to export</legend>
+            <legend class="text-[0.75rem] font-bold text-garden-dim mb-2">What to export</legend>
             <label class="flex items-start gap-2.5 p-2 rounded-xl cursor-pointer hover:bg-garden-base" :class="scope === 'tab' ? 'bg-garden-base' : ''">
               <input v-model="scope" type="radio" name="export-scope" value="tab" class="mt-0.5 accent-garden-primary" />
               <span>
@@ -46,7 +46,7 @@
           </fieldset>
 
           <div>
-            <div class="text-[0.75rem] font-bold uppercase tracking-wider text-garden-dim mb-2">Download as</div>
+            <div class="text-[0.75rem] font-bold text-garden-dim mb-2">Download as</div>
             <div class="space-y-1.5">
               <button
                 v-for="f in FORMATS" :key="f.id" type="button"

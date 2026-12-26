@@ -1,7 +1,7 @@
 <template>
   <div class="w-full max-w-sm">
     <div class="mb-6">
-      <h2 class="text-2xl font-semibold text-garden-text mb-1.5">Verify Your System</h2>
+      <h2 class="text-2xl font-semibold text-garden-text mb-1.5">Verify your system</h2>
     </div>
 
     <!-- ── Camera scan panel ─────────────────────────────────────────── -->
@@ -34,12 +34,12 @@
             class="px-4 py-2 rounded-xl bg-garden-primary text-white text-sm font-semibold hover:bg-garden-primary-hover transition-colors"
             @click="beginScan"
           >
-            Start Camera
+            Start camera
           </button>
         </div>
 
         <div v-else-if="!scanner.box.value" class="absolute bottom-3 left-0 right-0 flex justify-center">
-          <span class="text-[0.75rem] font-semibold px-2.5 py-1 rounded-full bg-garden-void/70 text-white flex items-center gap-1.5">
+          <span class="text-[0.75rem] font-semibold px-2.5 py-1 rounded-full bg-black/60 text-white flex items-center gap-1.5">
             <svg class="animate-spin" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M21 12a9 9 0 1 1-6.219-8.56" />
             </svg>
@@ -62,7 +62,7 @@
 
     <!-- ── Manual code entry panel ───────────────────────────────────── -->
     <div v-else class="rounded-2xl border border-garden-border bg-garden-surface p-5">
-      <label class="block text-xs font-medium text-garden-text mb-1.5">Device Access Code</label>
+      <label class="block text-xs font-medium text-garden-text mb-1.5">Device access code</label>
       <input
         v-model="manualCode"
         type="text"

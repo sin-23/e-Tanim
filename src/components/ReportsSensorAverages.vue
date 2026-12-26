@@ -33,7 +33,7 @@
       <!-- One legend for all charts: every chart in the current view uses the same series, so it is shown once.
            Reference lines differ per chart (only Soil moisture and VPD have them) and stay under their own chart. -->
       <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-2xl border border-garden-border bg-garden-surface px-4 py-3 text-[0.75rem] font-semibold text-garden-dim">
-        <span class="font-bold uppercase tracking-wide">Legend</span>
+        <span class="font-bold">Legend</span>
         <LineChart legend-only :labels="[]" :datasets="sharedLegend" />
         <span>Dashed lines: saved thresholds, named under each chart</span>
       </div>

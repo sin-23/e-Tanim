@@ -18,7 +18,7 @@
       >
         <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b border-garden-border bg-garden-surface">
           <div class="min-w-0">
-            <div v-if="eyebrow" class="text-[0.75rem] uppercase tracking-widest text-garden-dim font-bold">{{ eyebrow }}</div>
+            <div v-if="eyebrow" class="text-[0.75rem] text-garden-dim font-bold">{{ eyebrow }}</div>
             <h2 class="text-base font-semibold text-garden-text truncate">{{ title }}</h2>
           </div>
           <button

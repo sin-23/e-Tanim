@@ -47,7 +47,7 @@
       <div>
         <h2 class="text-sm font-bold text-garden-text mb-3 flex items-center gap-2">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-primary))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Zone Status
+          Zone status
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <ZoneCard
@@ -55,6 +55,7 @@
             :key="zone.id"
             :zone="zone"
             :pump-on="zone.id === 'lowland' ? lowlandPumpOn : highlandPumpOn"
+            :locked="waterLow || faults[zone.id]?.locked === true"
           />
         </div>
       </div>
@@ -63,7 +64,7 @@
       <div>
         <h2 class="text-sm font-bold text-garden-text mb-3 flex items-center gap-2">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-primary))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-          Pump Override Controls
+          Pump override controls
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <RelayControl
@@ -102,12 +103,9 @@
       </div>
 
       <!-- Per-Circuit Sensor Detail -->
-      <div>
-        <h2 class="text-sm font-bold text-garden-text mb-3 flex items-center gap-2">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-primary))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
-          Individual Crop Sensor Readings
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <details>
+        <summary class="touch-44 cursor-pointer text-sm font-bold text-garden-text mb-3">Lowland by crop</summary>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div
             v-for="crop in perCropRows"
             :key="crop.nodeId"
@@ -132,18 +130,19 @@
                   :key="row.label"
                   class="p-2.5 rounded-xl bg-garden-base text-center"
                 >
-                  <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">
+                  <div class="text-[0.75rem] font-bold text-garden-dim mb-1">
                     {{ row.label }}
                   </div>
                   <div class="text-base font-mono" :style="{ color: row.color }">
                     {{ row.value }}
                   </div>
+                  <div v-if="row.flag" class="text-[0.75rem] font-semibold text-garden-warn-ink">{{ row.flag }}</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </details>
     </div>
 
     <!-- ───────────────── FERTILIZATION ───────────────── -->
@@ -158,6 +157,7 @@
           :locked="fertLow || irrigationFault"
           :lock-reason="fertLow ? FERT_LOCK_TEXT : FERT_FAULT_TEXT"
           :tank-fault="fertSensorFault"
+            :lock-label="!fertLow && irrigationFault ? 'Irrigation fault' : ''"
           title="Fertilization"
           :show-threshold-settings="false"
           :pump-number="3"
@@ -172,13 +172,13 @@
              MistingStatusCard already uses. Title sits inside the card, no icon. -->
         <div class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm p-4 flex flex-col">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <h3 class="text-sm font-semibold text-garden-text">Highland Sensor</h3>
+            <h3 class="text-sm font-semibold text-garden-text">Highland sensor</h3>
             <span
-              class="flex items-center gap-1.5 text-[0.75rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full flex-shrink-0"
-              :class="mistingRunning ? 'bg-garden-good/15 text-garden-good' : 'bg-garden-base text-garden-dim'"
+              class="flex items-center gap-1.5 text-[0.75rem] font-extrabold px-2.5 py-1 rounded-full flex-shrink-0"
+              :class="mistingLocked ? 'bg-garden-danger/10 text-garden-danger-ink' : !mistingRunning ? 'bg-garden-base text-garden-dim' : misting.manualOn.value ? 'bg-garden-good/15 text-garden-good' : 'bg-garden-warn/15 text-garden-warn-ink'"
             >
-              <span class="w-1.5 h-1.5 rounded-full" :class="mistingRunning ? 'bg-garden-good animate-pulse' : 'bg-garden-dim'" />
-              {{ mistingRunning ? 'Running' : 'Off' }}
+              <span class="w-1.5 h-1.5 rounded-full" :class="mistingLocked ? 'bg-garden-danger' : !mistingRunning ? 'bg-garden-dim' : misting.manualOn.value ? 'bg-garden-good animate-pulse' : 'bg-garden-warn'" />
+              {{ mistingLocked ? 'Locked' : mistingRunning ? (misting.manualOn.value ? 'Running' : 'Trigger reached') : 'Off' }}
             </span>
           </div>
 
@@ -189,7 +189,7 @@
 
           <div v-else class="grid grid-cols-2 gap-3 flex-1">
             <div class="p-4 rounded-2xl bg-garden-base border border-garden-border text-center flex flex-col justify-center">
-              <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Temperature</div>
+              <div class="text-[0.75rem] font-bold text-garden-dim mb-1">Temperature</div>
               <div class="text-2xl font-mono" :style="{ color: statusColor(misting.sensors.value?.temperature ?? null, 'highland', 'temperature') }">
                 {{ tempDisplay !== null ? `${tempDisplay}${unitLabel}` : '—' }}
               </div>
@@ -201,7 +201,7 @@
             </div>
 
             <div class="p-4 rounded-2xl bg-garden-base border border-garden-border text-center flex flex-col justify-center">
-              <div class="text-[0.75rem] font-bold uppercase tracking-widest text-garden-dim mb-1">Humidity</div>
+              <div class="text-[0.75rem] font-bold text-garden-dim mb-1">Humidity</div>
               <div class="text-2xl font-mono" :style="{ color: statusColor(misting.sensors.value?.humidity ?? null, 'highland', 'humidity') }">
                 {{ humidityDisplay ?? '—' }}
               </div>
@@ -303,11 +303,17 @@ const STATUS_COLOR = {
 }
 function statusColor(value, climate, key) {
   const band = ZONE_META.find(z => z.id === climate)?.thresholds[key]
-  return band ? STATUS_COLOR[getSensorStatus(value, band)] : 'rgb(var(--garden-text))'
+  return band ? STATUS_COLOR[getSensorStatus(value, band)].replace('--garden-warn)', '--garden-warn-ink)') : 'rgb(var(--garden-text))'
 }
+function rangeFlag(value, climate, key) {
+  const band = ZONE_META.find(z => z.id === climate)?.thresholds[key]
+  const s = band && value !== null ? getSensorStatus(value, band) : ''
+  return s === 'low' ? 'Low' : s === 'high' ? 'High' : ''
+}
+
 const perCropRows = computed(() => {
   const allCrops = [...(lowland.value?.crops ?? []), ...(highland.value?.crops ?? [])]
-  return CROPS.map(meta => {
+  return CROPS.filter(meta => meta.climate === 'lowland').map(meta => {
     const c = allCrops.find(x => x.nodeId === meta.nodeId)
     if (!c || c.loading) {
       return { ...meta, loading: true }
@@ -321,10 +327,10 @@ const perCropRows = computed(() => {
       ...meta,
       loading: false,
       rows: [
-        { label: 'Soil Moisture', value: c.sensors.moisture !== null ? `${c.sensors.moisture} %` : '—', color: statusColor(c.sensors.moisture, z, 'moisture') },
-        { label: 'VPD', value: vpd !== null ? `${vpd} kPa` : '—', color: statusColor(vpd, z, 'vpd') },
-        { label: 'Temperature', value: c.sensors.temperature !== null ? `${celsiusToDisplay(c.sensors.temperature)} ${unitLabel.value}` : '—', color: statusColor(c.sensors.temperature, z, 'temperature') },
-        { label: 'Humidity', value: c.sensors.humidity !== null ? `${c.sensors.humidity} %` : '—', color: statusColor(c.sensors.humidity, z, 'humidity') },
+        { label: 'Soil Moisture', value: c.sensors.moisture !== null ? `${c.sensors.moisture} %` : '—', color: statusColor(c.sensors.moisture, z, 'moisture'), flag: rangeFlag(c.sensors.moisture, z, 'moisture') },
+        { label: 'VPD', value: vpd !== null ? `${vpd} kPa` : '—', color: statusColor(vpd, z, 'vpd'), flag: rangeFlag(vpd, z, 'vpd') },
+        { label: 'Temperature', value: c.sensors.temperature !== null ? `${celsiusToDisplay(c.sensors.temperature)} ${unitLabel.value}` : '—', color: statusColor(c.sensors.temperature, z, 'temperature'), flag: rangeFlag(c.sensors.temperature, z, 'temperature') },
+        { label: 'Humidity', value: c.sensors.humidity !== null ? `${c.sensors.humidity} %` : '—', color: statusColor(c.sensors.humidity, z, 'humidity'), flag: rangeFlag(c.sensors.humidity, z, 'humidity') },
       ],
     }
   })
@@ -392,8 +398,9 @@ const fertScheduleActive = computed(() => {
 
 // ── Misting tab ──────────────────────────────────────────────────────────
 const misting = useMisting()
+const mistingLocked = computed(() => faults.value.misting?.locked === true)
 const mistingRunning = computed(() =>
-  !waterLow.value && (misting.manualOn.value || misting.autoConditionsMet.value)
+  !waterLow.value && !mistingLocked.value && (misting.manualOn.value || misting.autoConditionsMet.value)
 )
 // Show the last known reading even when stale (same as the zone cards);
 // staleness only pauses the auto-trigger estimate and shows a warning below.

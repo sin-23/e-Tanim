@@ -14,7 +14,7 @@
         class="touch-44 px-3 py-1 rounded-full text-xs font-bold transition-colors"
         :class="filters.category === f.id
           ? 'bg-garden-primary text-white'
-          : 'bg-garden-base text-garden-dim hover:bg-garden-border'"
+          : 'bg-garden-base text-garden-dim hover:text-garden-text hover:bg-garden-border'"
       >
         {{ f.label }}
       </button>
@@ -119,7 +119,7 @@
     <div v-else class="space-y-5">
       <div v-for="[date, entries] in grouped" :key="date">
         <div class="flex items-center gap-3 mb-3">
-          <span class="text-xs font-extrabold text-garden-dim uppercase tracking-widest">{{ date }}</span>
+          <span class="text-xs font-extrabold text-garden-dim">{{ date }}</span>
           <div class="flex-1 h-px bg-garden-border" />
           <span class="text-[0.75rem] font-semibold text-garden-dim bg-garden-base px-2 py-0.5 rounded-full">
             {{ entries.length }} event{{ entries.length !== 1 ? 's' : '' }}
@@ -288,7 +288,7 @@ function typeLabel(type) {
 
 const formatLogTime = (ts) => formatDateTime(ts, { seconds: true })
 
-const PAGE_SIZE = props.embedded ? 25 : 8
+const PAGE_SIZE = props.embedded ? 5 : 8
 const page = ref(1)
 const filters = reactive({ category: 'all', type: 'all', by: 'all', search: '', sort: 'newest' })
 // The range uses the same component and garden-time dates as the Reports page.

@@ -25,7 +25,7 @@
           </div>
           <div>
             <div class="text-xl font-bold text-white tracking-tight">e-Tanim</div>
-            <div class="text-[0.75rem] font-semibold tracking-widest uppercase text-white/40">AI · IoT · Crop Management</div>
+            <div class="text-[0.75rem] font-semibold text-white/70">AI · IoT · Crop Management</div>
           </div>
         </div>
 
@@ -48,7 +48,7 @@
         </div>
         <div>
           <div class="text-xl font-bold text-garden-text">e-Tanim</div>
-          <div class="text-[0.75rem] font-semibold tracking-widest uppercase text-garden-dim">AI · IoT · Crop Management</div>
+          <div class="text-[0.75rem] font-semibold text-garden-dim">AI · IoT · Crop Management</div>
         </div>
       </div>
 
@@ -74,9 +74,9 @@
         </div>
         <router-link
           to="/login"
-          class="inline-block w-full py-3 rounded-xl font-medium text-sm bg-garden-text text-garden-void transition-colors"
+          class="inline-block w-full py-3 rounded-xl font-medium text-sm bg-garden-primary text-white transition-colors"
         >
-          Back to Sign In
+          Back to sign in
         </router-link>
       </div>
 
@@ -103,7 +103,7 @@
       <!-- ── Set new password form ───────────────────────────────── -->
       <div v-else class="w-full max-w-sm">
         <div class="mb-8">
-          <h2 class="text-2xl font-semibold text-garden-text mb-1.5">Set a New Password</h2>
+          <h2 class="text-2xl font-semibold text-garden-text mb-1.5">Set a new password</h2>
           <p class="text-sm font-medium text-garden-dim" v-if="accountEmail">
             for <span class="font-semibold text-garden-text">{{ accountEmail }}</span>
           </p>
@@ -112,7 +112,7 @@
         <div class="space-y-3">
           <!-- New password -->
           <div>
-            <label for="new-pw" class="block text-xs font-medium text-garden-text mb-1.5">New Password</label>
+            <label for="new-pw" class="block text-xs font-medium text-garden-text mb-1.5">New password</label>
             <div class="relative">
               <input
                 v-model="password"
@@ -161,7 +161,7 @@
 
           <!-- Confirm password -->
           <div>
-            <label for="confirm-pw" class="block text-xs font-medium text-garden-text mb-1.5">Confirm New Password</label>
+            <label for="confirm-pw" class="block text-xs font-medium text-garden-text mb-1.5">Confirm new password</label>
             <input
               v-model="confirmPassword"
               :type="showPassword ? 'text' : 'password'"
@@ -192,15 +192,15 @@
                  disabled:cursor-not-allowed mt-5"
           :class="submitting
             ? 'bg-garden-base text-garden-dim opacity-70'
-            : 'bg-garden-text text-garden-void'"
+            : 'bg-garden-primary text-white'"
           :disabled="submitting"
           @click="handleSubmit"
         >
-          {{ submitting ? 'Updating…' : 'Update Password' }}
+          {{ submitting ? 'Updating…' : 'Update password' }}
         </button>
 
         <p class="text-center text-[0.75rem] text-garden-dim mt-6">
-          <router-link to="/login" class="font-semibold text-garden-primary hover:underline">← Back to Sign In</router-link>
+          <router-link to="/login" class="font-semibold text-garden-primary hover:underline">← Back to sign in</router-link>
         </p>
       </div>
     </div>

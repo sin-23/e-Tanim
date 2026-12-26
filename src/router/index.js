@@ -49,7 +49,7 @@ const routes = [
     path: '/irrigation',
     name: 'irrigation',
     component: () => import('@/views/IrrigationView.vue'),
-    meta: { requiresAuth: true, title: 'Irrigation, Fertilization, & Misting' },
+    meta: { requiresAuth: true, title: 'Water & Fertilizer' },
   },
   {
     path: '/reservoir',

@@ -60,7 +60,7 @@
           </svg>
           <span class="text-[0.75rem] font-semibold truncate">Low-level alert ≤ {{ r.lowPct }}%</span>
         </button>
-        <StatusBadge class="flex-shrink-0" :tone="badgeTone(r)">{{ badgeText(r) }}</StatusBadge>
+        <StatusBadge v-if="!r.low && !r.sensorFault" class="flex-shrink-0 ml-auto" :tone="badgeTone(r)">{{ badgeText(r) }}</StatusBadge>
       </div>
 
       <!-- Loading skeleton -->
@@ -103,7 +103,6 @@
             <template v-if="r.error">{{ r.error }}</template>
             <template v-else-if="r.sensorFault">Sensor not reading.</template>
             <template v-else-if="r.low">Low level. Refill soon.</template>
-            <template v-else>Reservoir levels sufficient for continued use.</template>
           </p>
           <span class="text-garden-dim">Last update {{ lastUpdated(r) }}</span>
         </div>
@@ -238,11 +237,11 @@ function gaugeColor(r) {
 }
 
 function badgeText(r) {
-  if (r.loading) return 'SYNCING'
-  if (!r.error && r.sensorFault) return 'NOT READING'
-  if (r.error || r.levelPct === null) return 'NO DATA'
-  if (r.low) return 'LOW'
-  return 'SUFFICIENT'
+  if (r.loading) return 'Syncing'
+  if (!r.error && r.sensorFault) return 'Not reading'
+  if (r.error || r.levelPct === null) return 'No data'
+  if (r.low) return 'Low'
+  return 'OK'
 }
 
 function badgeTone(r) {

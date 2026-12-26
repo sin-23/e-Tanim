@@ -30,7 +30,7 @@
           </div>
           <div>
             <div class="text-xl font-bold text-white tracking-tight">e-Tanim</div>
-            <div class="text-[0.75rem] font-semibold tracking-widest uppercase text-white/40">AI · IoT · Crop Management</div>
+            <div class="text-[0.75rem] font-semibold text-white/70">AI · IoT · Crop Management</div>
           </div>
         </div>
 
@@ -54,7 +54,7 @@
         </div>
         <div>
           <div class="text-xl font-bold text-garden-text">e-Tanim</div>
-          <div class="text-[0.75rem] font-semibold tracking-widest uppercase text-garden-dim">AI · IoT · Crop Management</div>
+          <div class="text-[0.75rem] font-semibold text-garden-dim">AI · IoT · Crop Management</div>
         </div>
       </div>
 
@@ -90,9 +90,8 @@
           >
             ← Back
           </button>
-          <h2 class="text-2xl font-semibold text-garden-text mb-1.5">Create Account</h2>
+          <h2 class="text-2xl font-semibold text-garden-text mb-1.5">Create account</h2>
           <p class="text-sm font-medium text-garden-dim">
-            Sensor Dashboard · e-Tanim
             <span class="block mt-1 font-mono text-[0.75rem] text-garden-primary">Unit: {{ deviceSystemId }}</span>
           </p>
         </div>
@@ -102,7 +101,7 @@
 
           <!-- Display name -->
           <div>
-            <label for="reg-name" class="block text-xs font-medium text-garden-text mb-1.5">Display Name</label>
+            <label for="reg-name" class="block text-xs font-medium text-garden-text mb-1.5">Display name</label>
             <input
               v-model="displayName"
               type="text"
@@ -195,7 +194,7 @@
 
           <!-- Confirm password -->
           <div>
-            <label for="reg-confirm" class="block text-xs font-medium text-garden-text mb-1.5">Confirm Password</label>
+            <label for="reg-confirm" class="block text-xs font-medium text-garden-text mb-1.5">Confirm password</label>
             <input
               v-model="confirmPassword"
               :type="showPassword ? 'text' : 'password'"
@@ -226,11 +225,11 @@
                  disabled:cursor-not-allowed mt-5"
           :class="loading
             ? 'bg-garden-base text-garden-dim opacity-70'
-            : 'bg-garden-text text-garden-void'"
+            : 'bg-garden-primary text-white'"
           :disabled="loading"
           @click="handleRegister"
         >
-          {{ loading ? 'Creating account…' : 'Create Account' }}
+          {{ loading ? 'Creating account…' : 'Create account' }}
         </button>
 
         <!-- Sign in link -->

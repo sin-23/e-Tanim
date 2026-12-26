@@ -3,13 +3,13 @@
   <div v-if="readonly" class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm overflow-hidden">
     <div class="p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <span class="text-[0.75rem] font-medium uppercase tracking-widest text-garden-dim">Relay Status</span>
+        <span class="text-[0.75rem] font-medium text-garden-dim">Relay Status</span>
         <span
           class="px-2.5 py-1 rounded-full text-[0.75rem] font-semibold border"
           :class="running
             ? 'bg-garden-good/15 text-garden-good border-garden-good/40'
             : 'bg-garden-base text-garden-dim border-garden-border'"
-        >{{ running ? 'RUNNING' : 'OFF' }}</span>
+        >{{ running ? 'Running' : 'Off' }}</span>
       </div>
       <p class="text-[0.75rem] text-garden-dim leading-snug">
         {{ running
@@ -56,6 +56,23 @@
         </div>
       </div>
 
+        <!-- Fault detail and the only way to clear it -->
+        <div v-if="faultLocked" class="rounded-xl border border-garden-danger/40 bg-garden-danger/5 px-3 py-2.5 space-y-2 mb-4">
+          <p class="text-xs text-garden-text leading-snug">
+            {{ faultSummary }}
+            Check the pump, valve and sensor, then clear the fault.
+          </p>
+          <button
+            v-if="!readonly && clearFaultPath"
+            type="button"
+            class="w-full py-2 rounded-lg border border-garden-danger text-garden-danger-ink text-xs font-bold hover:bg-garden-danger/10 transition-colors disabled:opacity-50"
+            :disabled="clearing"
+            @click="clearFault"
+          >{{ clearing ? 'Sending…' : 'Clear fault' }}</button>
+          <p v-if="clearRequested && !clearError" role="status" class="text-[0.75rem] text-garden-dim">Clear requested. Waiting for the unit to confirm.</p>
+          <p v-if="clearError" role="alert" class="text-[0.75rem] text-garden-danger">{{ clearError }}</p>
+        </div>
+
       <!-- ── FORCED ON body ─────────────────────────────────────────────── -->
       <div v-if="running" class="flex-1 flex flex-col gap-4">
         <div class="flex flex-col justify-center min-h-[4.25rem]">
@@ -81,24 +98,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-0.5" aria-hidden="true">
             <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <p class="text-xs font-bold leading-snug">{{ faultLocked ? 'Fault: checks failed. Pump locked.' : tankFault ? 'Tank sensor not reading. Pump locked.' : 'Reservoir low. Pump locked.' }}</p>
-        </div>
-
-        <!-- Fault detail and the only way to clear it -->
-        <div v-if="faultLocked" class="rounded-xl border border-garden-danger/40 bg-garden-danger/5 px-3 py-2.5 space-y-2">
-          <p class="text-xs text-garden-text leading-snug">
-            {{ faultSummary }}
-            Check the pump, valve and sensor, then clear the fault.
-          </p>
-          <button
-            v-if="!readonly && clearFaultPath"
-            type="button"
-            class="w-full py-2 rounded-lg border border-garden-danger text-garden-danger-ink text-xs font-bold hover:bg-garden-danger/10 transition-colors disabled:opacity-50"
-            :disabled="clearing"
-            @click="clearFault"
-          >{{ clearing ? 'Sending…' : 'Clear fault' }}</button>
-          <p v-if="clearRequested && !clearError" role="status" class="text-[0.75rem] text-garden-dim">Clear requested. Waiting for the unit to confirm.</p>
-          <p v-if="clearError" role="alert" class="text-[0.75rem] text-garden-danger">{{ clearError }}</p>
+          <p class="text-xs font-bold leading-snug">{{ lockLabel ? `${lockLabel}. Pump locked.` : faultLocked ? 'Fault: checks failed. Pump locked.' : tankFault ? 'Tank sensor not reading. Pump locked.' : 'Reservoir low. Pump locked.' }}</p>
         </div>
 
         <!-- Turn OFF button -->
@@ -124,7 +124,7 @@
           <button
             type="button"
             aria-disabled="true"
-            :aria-describedby="`lock-reason-${uid}`"
+            :aria-describedby="!faultLocked && lockReason ? `lock-reason-${uid}` : undefined"
             class="w-full py-3 rounded-xl border-2 border-garden-danger bg-garden-danger/10 text-garden-danger-ink
                    font-extrabold text-sm flex items-center justify-center gap-2 cursor-not-allowed"
             @click.prevent
@@ -132,8 +132,9 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
-            LOCKED · {{ faultLocked ? 'Fault' : tankFault ? 'Tank sensor' : 'Reservoir low' }}
+            Locked · {{ lockLabel || (faultLocked ? 'Fault' : tankFault ? 'Tank sensor' : 'Reservoir low') }}
           </button>
+          <p v-if="!faultLocked && lockReason" :id="`lock-reason-${uid}`" class="text-xs leading-snug text-garden-danger-ink mt-2">{{ lockReason }}</p>
         </div>
 
         <!-- Turn ON button -->
@@ -155,7 +156,7 @@
     <!-- Warning Modal -->
     <BaseModal
       :open="showWarningModal"
-      title="⚠️ Unfavorable Conditions"
+      title="⚠️ Unfavorable conditions"
       width-class="max-w-xs"
       :close-on-backdrop="false"
       border-class="border-garden-danger/40"
@@ -165,17 +166,16 @@
             <p class="text-sm text-garden-text">Current conditions may harm the plants:</p>
             <ul class="space-y-2">
               <li v-if="warningReasons.overWet" class="text-xs font-mono text-garden-danger">
-                🌱 Soil Moisture: {{ sensorValues.moisture }}% (at or above the {{ thresholds.smStop }}% stop point — overwatering risk)
+                🌱 Soil moisture: {{ sensorValues.moisture }}% (at or above the {{ thresholds.smStop }}% stop point — overwatering risk)
               </li>
               <li v-if="warningReasons.notNeeded" class="text-xs font-mono text-garden-danger">
                 💨 VPD: {{ sensorValues.vpd ?? '—' }} kPa (below the {{ thresholds.vpdGate }} kPa gate, moisture above the {{ thresholds.smNormal }}% normal-start point — conditions don't call for irrigation right now)
               </li>
             </ul>
-            <p class="text-sm text-garden-dim italic">Proceed anyway?</p>
           </div>
           <div class="flex gap-2.5 px-5 pb-5">
             <button class="flex-1 py-2.5 rounded-xl border border-garden-border bg-garden-surface text-garden-text font-medium text-sm hover:opacity-80 transition" @click="closeWarning">Cancel</button>
-            <button class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition" @click="proceedOverride">Proceed</button>
+            <button class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition" @click="proceedOverride">Run anyway</button>
           </div>
     </BaseModal>
 
@@ -206,9 +206,9 @@
               <span v-if="currentMoisture !== null" class="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-garden-text" :style="{ left: scalePos(currentMoisture) }" />
             </div>
             <div class="flex justify-between text-xs text-garden-dim font-mono">
-              <span>0%</span>
+              <span>20%</span>
               <span v-if="currentMoisture !== null" class="text-garden-text">Now {{ currentMoisture }}%</span>
-              <span>100%</span>
+              <span>90%</span>
             </div>
           </div>
 
@@ -231,7 +231,7 @@
           <ThresholdField
             :id="`${uid}-vpdGate`" v-model="editThresholds.vpdGate"
             label="VPD gate" unit="kPa" :min="VPD_RANGE.min" :max="VPD_RANGE.max" step="0.1"
-            hint="A normal start also needs VPD at or above this. It never stops a session."
+            hint="A normal start also needs VPD at or above this. It never stops a run."
             :error="showError('vpdGate') ? fieldErrors.vpdGate : ''"
             @blur="touched.vpdGate = true"
           />
@@ -290,6 +290,7 @@ const props = defineProps({
   // locked state. Turning OFF is never blocked. Set by the page from useReservoirs.
   locked:                { type: Boolean, default: false },
   lockReason:            { type: String, default: '' },
+  lockLabel:             { type: String, default: '' },  // short cause, when not the tank or this pump's fault
   tankFault:             { type: Boolean, default: false },
   // Zone fault from status/faults (useFaults) and the control node that clears it.
   fault:                 { type: Object, default: null },
@@ -344,7 +345,7 @@ const logCategory = computed(() => {
 const IRRIGATION_LOOK = {
   kind: 'irrigation', pad: 'p-4', eyebrow: 'Irrigation Zone',
   gearTitle: 'Adjust zone thresholds',
-  onLabel: '▶ Turn Relay ON', offLabel: 'Turn Relay OFF',
+  onLabel: 'Start pump', offLabel: 'Stop pump',
   offBtn: 'bg-slate-600 hover:bg-slate-700',
 }
 const VARIANTS = {
@@ -352,14 +353,14 @@ const VARIANTS = {
   2: { ...IRRIGATION_LOOK, accent: 'rgb(var(--garden-primary))', emoji: '🫑',   heading: 'Highland Zone' },
   3: {
     kind: 'fert', pad: 'p-4', accent: 'rgb(var(--garden-primary))',
-    heading: 'Pump Override Controls', subtitle: 'Manual relay control',
-    onLabel: '▶ Turn Relay ON', offLabel: 'Turn Relay OFF',
+    heading: 'Fertilizer pump',
+    onLabel: 'Start pump', offLabel: 'Stop pump',
     offBtn: 'bg-slate-600 hover:bg-slate-700',
   },
   4: {
     kind: 'mist', pad: 'p-4', accent: 'rgb(var(--garden-primary))',
-    heading: 'Pump Override Controls', gearTitle: 'Adjust misting thresholds',
-    onLabel: '▶ Start Misting', offLabel: 'Stop Misting',
+    heading: 'Highland misting', gearTitle: 'Adjust misting thresholds',
+    onLabel: 'Start misting', offLabel: 'Stop misting',
     offBtn: 'bg-slate-600 hover:bg-slate-700',
   },
 }
@@ -546,7 +547,7 @@ const settingsTitle = computed(() =>
 const moistureFields = [
   { key: 'smEmergency', label: 'Emergency start', hint: 'Waters even if VPD is low.',     shape: 'rotate-45',    ink: 'text-garden-warn-ink' },
   { key: 'smNormal',    label: 'Normal start',    hint: 'Waters at or below this, if VPD is met.', shape: 'rounded-full', ink: 'text-garden-primary' },
-  { key: 'smStop',      label: 'Stop',            hint: 'Watering ends at this level.',   shape: '',             ink: 'text-garden-info-ink' },
+  { key: 'smStop',      label: 'Stop',            hint: 'Automatic irrigation ends early at this level.',   shape: '',             ink: 'text-garden-info-ink' },
 ]
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
@@ -574,9 +575,10 @@ const fieldErrors = computed(() => {
 const showError = (k) => !!fieldErrors.value[k] && (attempted.value || touched.value[k])
 
 // Scale helpers (percent of the 0–100 track)
-const scaleOk   = (v) => isNum(v) && v >= 0 && v <= 100
-const scalePos  = (v) => (scaleOk(v) ? `${v}%` : '0%')
-const scaleSpan = (a, b) => (scaleOk(a) && scaleOk(b) && b > a ? `${b - a}%` : '0%')
+const scaleOk   = (v) => isNum(v) && v >= 20 && v <= 90
+const scaleAt   = (v) => Math.min(100, Math.max(0, (v - 20) / 70 * 100))
+const scalePos  = (v) => (isNum(v) ? `${scaleAt(v)}%` : '0%')
+const scaleSpan = (a, b) => (scaleOk(a) && scaleOk(b) && b > a ? `${scaleAt(b) - scaleAt(a)}%` : '0%')
 
 function resetFormState() {
   attempted.value = false

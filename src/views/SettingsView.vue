@@ -1,10 +1,6 @@
 <template>
   <div class="p-4 lg:p-6 pb-12 max-w-2xl mx-auto space-y-5">
 
-    <div class="mb-2">
-      <h1 class="text-xl font-extrabold text-garden-text">Settings</h1>
-    </div>
-
     <!-- ══════════════════════════════════════════════════════
          Account
          ══════════════════════════════════════════════════════ -->
@@ -13,7 +9,6 @@
         <div class="w-9 h-9 rounded-xl bg-garden-base flex items-center justify-center text-lg flex-shrink-0">🔐</div>
         <div>
           <div class="text-sm font-extrabold text-garden-text">Account</div>
-          <div class="text-[0.75rem] text-garden-dim mt-0.5 font-medium">Change the password or email you sign in with.</div>
         </div>
       </div>
 
@@ -29,10 +24,10 @@
 
         <!-- Change password -->
         <div class="space-y-3">
-          <div class="text-sm font-bold text-garden-text">Change Password</div>
+          <div class="text-sm font-bold text-garden-text">Change password</div>
 
           <div>
-            <label class="block text-xs font-medium text-garden-text mb-1.5">Current Password</label>
+            <label class="block text-xs font-medium text-garden-text mb-1.5">Current password</label>
             <input
               v-model="pwCurrent"
               :type="pwShow ? 'text' : 'password'"
@@ -44,7 +39,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-garden-text mb-1.5">New Password</label>
+            <label class="block text-xs font-medium text-garden-text mb-1.5">New password</label>
             <input
               v-model="pwNew"
               :type="pwShow ? 'text' : 'password'"
@@ -57,7 +52,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-garden-text mb-1.5">Confirm New Password</label>
+            <label class="block text-xs font-medium text-garden-text mb-1.5">Confirm new password</label>
             <input
               v-model="pwConfirm"
               :type="pwShow ? 'text' : 'password'"
@@ -84,7 +79,7 @@
             :disabled="pwSubmitting"
             @click="submitPassword"
           >
-            {{ pwSubmitting ? 'Updating…' : 'Update Password' }}
+            {{ pwSubmitting ? 'Updating…' : 'Update password' }}
           </button>
         </div>
 
@@ -93,7 +88,7 @@
         <!-- Change email -->
         <div class="space-y-3">
           <div>
-            <div class="text-sm font-bold text-garden-text">Change Email</div>
+            <div class="text-sm font-bold text-garden-text">Change email</div>
             <p class="text-[0.75rem] text-garden-dim mt-0.5">
               We send a verification link to the new address. Your email only changes after you open it.
             </p>
@@ -113,7 +108,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-garden-text mb-1.5">Current Password</label>
+            <label class="block text-xs font-medium text-garden-text mb-1.5">Current password</label>
             <input
               v-model="emPassword"
               type="password"
@@ -134,7 +129,7 @@
             :disabled="emSubmitting"
             @click="submitEmail"
           >
-            {{ emSubmitting ? 'Sending…' : 'Send Verification Link' }}
+            {{ emSubmitting ? 'Sending…' : 'Send verification link' }}
           </button>
         </div>
 
@@ -142,14 +137,13 @@
     </div>
 
     <!-- ══════════════════════════════════════════════════════
-         Display Preferences
+         Display preferences
          ══════════════════════════════════════════════════════ -->
     <div class="bg-garden-surface rounded-2xl border border-garden-border shadow-sm overflow-hidden transition-colors duration-200">
       <div class="px-5 pt-5 pb-4 border-b border-garden-border flex items-start gap-3">
         <div class="w-9 h-9 rounded-xl bg-garden-base flex items-center justify-center text-lg flex-shrink-0">🎨</div>
         <div>
-          <div class="text-sm font-extrabold text-garden-text">Display Preferences</div>
-          <div class="text-[0.75rem] text-garden-dim mt-0.5 font-medium">Adjust how data and the interface appear.</div>
+          <div class="text-sm font-extrabold text-garden-text">Display preferences</div>
         </div>
       </div>
 
@@ -159,8 +153,7 @@
         <div>
           <div class="flex items-center justify-between gap-4">
             <div>
-              <div class="text-sm font-bold text-garden-text">Dark Mode</div>
-              <div class="text-[0.75rem] text-garden-dim mt-0.5">Switch to a dark green palette suited for low-light use.</div>
+              <div class="text-sm font-bold text-garden-text">Dark mode</div>
             </div>
             <button
               role="switch" :aria-checked="isDarkMode"
@@ -177,7 +170,7 @@
 
         <!-- Temp unit -->
         <div>
-          <div class="text-xs font-bold text-garden-text mb-2">Temperature Unit</div>
+          <div class="text-xs font-bold text-garden-text mb-2">Temperature unit</div>
           <div class="flex gap-2">
             <button
               class="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border"
@@ -190,9 +183,6 @@
               @click="setTempUnit('F')"
             >°F — Fahrenheit</button>
           </div>
-          <p class="text-[0.75rem] text-garden-dim mt-2">
-            Displayed values are converted from raw °C stored by the sensors.<span v-if="unit === 'F'"> Stored data remains in °C.</span>
-          </p>
         </div>
 
       </div>
@@ -204,7 +194,7 @@
     <div class="px-5 py-4 rounded-2xl border border-garden-border bg-garden-surface flex items-center justify-between transition-colors duration-200">
       <div>
         <div class="text-xs font-bold text-garden-text">e-Tanim System</div>
-        <div class="font-mono text-[0.75rem] text-garden-dim mt-0.5">v2.4.1 · Off-grid IoT · ESP32 + Mini PC</div>
+        <div class="font-mono text-[0.75rem] text-garden-dim mt-0.5">v1.0.0 · Off-grid IoT · ESP32 + Mini PC</div>
       </div>
       <span class="text-[0.75rem] font-semibold text-garden-dim bg-garden-base px-2 py-1 rounded-full">
         Lowland + Highland

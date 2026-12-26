@@ -4,11 +4,11 @@
       <!-- Header -->
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-sm font-semibold text-garden-text truncate">Fertilizer Schedule</div>
+          <div class="text-sm font-semibold text-garden-text truncate">Fertilizer schedule</div>
         </div>
         <span
           v-if="scheduleActive !== null"
-          class="flex items-center gap-1.5 text-[0.75rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full flex-shrink-0"
+          class="flex items-center gap-1.5 text-[0.75rem] font-extrabold px-2.5 py-1 rounded-full flex-shrink-0"
           :class="scheduleActive ? 'bg-garden-good/15 text-garden-good' : 'bg-garden-base text-garden-dim'"
         >
           <span class="w-1.5 h-1.5 rounded-full" :class="scheduleActive ? 'bg-garden-good animate-pulse' : 'bg-garden-dim'" />
@@ -20,7 +20,7 @@
       <div>
         <div v-if="scheduleLoaded" class="space-y-3">
           <div>
-            <label :for="`${uid}-start`" class="block text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">Start time</label>
+            <label :for="`${uid}-start`" class="block text-[0.75rem] font-bold text-garden-dim mb-1.5">Start time</label>
             <input
               :id="`${uid}-start`" v-model="startTime" type="time" :disabled="readonly"
               class="w-full min-w-0 px-2.5 py-2 rounded-xl border border-garden-border font-mono text-sm text-garden-text
@@ -40,7 +40,7 @@
 
       <!-- Days (alarm-style toggle) -->
       <div>
-        <div class="text-[0.75rem] font-bold tracking-widest uppercase text-garden-dim mb-1.5">Repeat On</div>
+        <div class="text-[0.75rem] font-bold text-garden-dim mb-1.5">Repeat on</div>
         <div v-if="scheduleLoaded" class="flex flex-wrap gap-1.5">
           <button
             v-for="d in dayList" :key="d.key"
@@ -67,7 +67,7 @@
                hover:opacity-90 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         :disabled="scheduleSaving || !scheduleLoaded"
         @click="saveSchedule"
-      >{{ scheduleSaving ? 'Saving…' : 'Save Schedule' }}</button>
+      >{{ scheduleSaving ? 'Saving…' : 'Save schedule' }}</button>
 
       <p v-else class="text-[0.75rem] text-garden-dim text-center leading-snug">
         Read-only view. Editing is disabled.

@@ -15,7 +15,7 @@
       <!-- Summary -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div v-for="c in summary" :key="c.label" class="rounded-2xl border border-garden-border bg-garden-surface p-4">
-          <div class="text-[0.75rem] font-bold uppercase tracking-wide text-garden-dim">{{ c.label }}</div>
+          <div class="text-[0.75rem] font-bold text-garden-dim">{{ c.label }}</div>
           <div class="mt-1 text-xl font-extrabold text-garden-text">{{ c.value }}</div>
           <div class="mt-0.5 text-[0.75rem] text-garden-dim">{{ c.note }}</div>
         </div>

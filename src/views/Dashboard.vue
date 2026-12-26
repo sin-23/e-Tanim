@@ -7,7 +7,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-primary))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
           </svg>
-          Zone Status
+          Zone status
         </h2>
       </div>
 
@@ -26,10 +26,11 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-primary))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
         </svg>
-        System Controls
+        System status
       </h2>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <router-link to="/irrigation" class="block rounded-2xl">
         <ControlStatusCard
           title="Irrigation"
           subtitle="Automatic soil moisture + VPD control"
@@ -40,7 +41,9 @@
             <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
           </svg>
         </ControlStatusCard>
+        </router-link>
 
+        <router-link to="/irrigation" class="block rounded-2xl">
         <ControlStatusCard
           title="Fertilization"
           subtitle="Shared line, all crops"
@@ -51,17 +54,20 @@
             <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
         </ControlStatusCard>
+        </router-link>
 
+        <router-link to="/irrigation" class="block rounded-2xl">
         <ControlStatusCard
           title="Misting"
           subtitle="Highland · Temperature / Humidity"
           :status="mistingStatus"
-          :active="misting.manualOn.value || misting.autoConditionsMet.value"
+          :active="misting.manualOn.value"
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
           </svg>
         </ControlStatusCard>
+        </router-link>
       </div>
     </section>
 
@@ -89,18 +95,18 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-primary))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
           </svg>
-          Harvest Maturity
+          Harvest maturity
         </h2>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <DetectionCard v-for="d in detections" :key="d.id" :detection="d" :show-fruit-log="false" />
+        <DetectionCard v-for="d in detections" :key="d.id" :detection="d" />
       </div>
     </section>
 
     <!-- ───────────────── ACTIVITY LOG & ALERTS ───────────────── -->
     <!-- Titles sit outside the cards (like every other section); the two columns stay side by side. -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <section>
 
       <!-- Activity Log: compact version of the Activity Log page -->
       <div class="flex flex-col">
@@ -111,6 +117,7 @@
             </svg>
             Activity Log
           </h2>
+        <router-link to="/activity-log" class="touch-44 ml-auto text-[0.75rem] font-semibold text-garden-primary hover:underline">View all</router-link>
         </div>
 
         <!-- The Activity Log page itself, in compact mode, inside a scrolling container -->
@@ -119,47 +126,7 @@
         </div>
       </div>
 
-      <!-- Alerts -->
-      <div class="flex flex-col">
-        <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2">
-            <h2 class="text-sm font-bold text-garden-text flex items-center gap-2">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--garden-primary))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-              </svg>
-              Alerts
-            </h2>
-            <span
-              v-if="unreadAlertCount > 0"
-              class="w-5 h-5 rounded-full bg-garden-danger text-white text-[0.75rem] font-bold flex items-center justify-center"
-            >{{ unreadAlertCount }}</span>
-          </div>
-          <button
-            v-if="unreadAlertCount > 0"
-            class="text-[0.75rem] font-semibold text-garden-primary hover:underline"
-            @click="markAllAlertsRead"
-          >Mark all read</button>
-        </div>
-
-        <div class="flex-1 bg-garden-surface rounded-2xl border border-garden-border shadow-sm p-4">
-          <p v-if="alertsLoading" class="text-xs text-garden-dim text-center py-8">Loading…</p>
-          <p v-else-if="alertsError" class="text-xs text-garden-danger text-center py-8">{{ alertsError }}</p>
-          <p v-else-if="alerts.length === 0" class="text-xs text-garden-dim text-center py-8">No alerts yet.</p>
-
-          <div v-else class="space-y-2 overflow-y-auto max-h-80 pr-1">
-            <NotificationItem
-              v-for="a in alerts"
-              :key="a.id"
-              :notification="a"
-              variant="alert"
-              :time-text="formatLogTime(a.createdAt)"
-              :busy="busyId === a.id"
-              @resolve="resolveCheck"
-              @undo="undoResolution"
-            />
-          </div>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -178,11 +145,10 @@ import ReservoirCard from '@/components/ReservoirCard.vue'
 import { useDetections } from '@/composables/useDetections'
 import DetectionCard from '@/components/DetectionCard.vue'
 import { useSensorData } from '@/composables/useSensorData'
+import { useFaults } from '@/composables/useFaults'
 import { useMisting } from '@/composables/useMisting'
-import { useNotifications } from '@/composables/useNotifications'
 import ControlStatusCard from '@/components/ControlStatusCard.vue'
 import ZoneCard from '@/components/ZoneCard.vue'
-import NotificationItem from '@/components/NotificationItem.vue'
 import { formatDateTime } from '@/utils/formatTime'
 
 const { unitLabel, celsiusToDisplay } = useTempUnit()
@@ -191,14 +157,6 @@ const { zones } = useSensorData()
 const { detections, totalRipe } = useDetections()
 const misting = useMisting()
 // The Dashboard shows every notification. Dismissing (X) is done in the navbar bell only.
-const {
-  notifications: alerts,
-  unreadCount: unreadAlertCount,
-  loading: alertsLoading,
-  error: alertsError,
-  markAllRead: markAllAlertsRead,
-  resolveCheck, undoResolution, busyId,
-} = useNotifications()
 
 // ── VPD / moisture status bands — ported from the design file's
 // getVPDStatus()/getMoistureStatus() so the labels and thresholds match. ────
@@ -209,7 +167,7 @@ function vpdStatus(vpd) {
   return { label: 'Stress', color: 'rgb(var(--garden-danger))' }
 }
 
-// ── Live relay state (read-only summary — feeds the System Controls cards;
+// ── Live relay state (read-only summary — feeds the System status cards;
 // actual logging happens at the point of action — see RelayControl.vue,
 // and FertScheduleCard.vue). ─────────────────────────────
 const RELAY_CIRCUITS = [
@@ -248,18 +206,24 @@ const waterLow = computed(() => lowReservoirs.value.some(r => r.id === 'water'))
 const fertilizerLow = computed(() => lowReservoirs.value.some(r => r.id === 'fertilizer'))
 
 const irrigationActive = computed(() => (circuits.value.find(c => c.id === 1)?.relay || circuits.value.find(c => c.id === 2)?.relay) ?? false)
-const irrigationStatus = computed(() => waterLow.value ? 'LOCKED' : irrigationActive.value ? 'RUNNING' : 'AUTO')
+const { faults } = useFaults()
+const zoneFaults = computed(() => [faults.value.lowland, faults.value.highland].filter(f => f?.locked).length)
+
+const irrigationStatus = computed(() => {
+  if (waterLow.value || zoneFaults.value === 2) return 'Locked'
+  if (zoneFaults.value === 1) return 'Zone locked'
+  return irrigationActive.value ? 'Running' : 'Automatic'
+})
 
 const fertilizationStatus = computed(() => {
-  if (fertilizerLow.value) return 'LOCKED'
-  return circuits.value.find(c => c.id === 3)?.relay ? 'RUNNING' : 'AUTO'
+  if (fertilizerLow.value || zoneFaults.value) return 'Locked'
+  return circuits.value.find(c => c.id === 3)?.relay ? 'Running' : 'Automatic'
 })
 
 const mistingStatus = computed(() => {
-  if (waterLow.value) return 'LOCKED'
-  if (misting.manualOn.value) return 'RUNNING'
-  return misting.autoConditionsMet.value ? 'RUNNING' : 'AUTO'
+  if (waterLow.value || faults.value.misting?.locked) return 'Locked'
+  if (misting.manualOn.value) return 'Running'
+  return misting.autoConditionsMet.value ? 'Trigger reached' : 'Automatic'
 })
 
-const formatLogTime = (ts) => formatDateTime(ts, { seconds: true })
 </script>

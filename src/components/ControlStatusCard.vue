@@ -43,8 +43,8 @@ const props = defineProps({
 
 // Running = green (good), Locked = red (danger), anything else (Auto/idle) = neutral.
 const tone = computed(() => {
-  if (props.status === 'LOCKED') return 'rgb(var(--garden-danger))'
-  if (props.active || props.status === 'RUNNING') return 'rgb(var(--garden-good))'
+  if (props.status === 'Locked' || props.status === 'Zone locked') return 'rgb(var(--garden-danger))'
+  if (props.active || props.status === 'Running') return 'rgb(var(--garden-good))'
   return 'rgb(var(--garden-dim))'
 })
 </script>

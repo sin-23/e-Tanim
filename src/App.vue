@@ -17,7 +17,7 @@
     >
       {{ offline ? 'No connection. Data may be missing or out of date.'
         : loadProblem === 'denied' ? 'This account does not have access to some of this data.'
-        : 'Something did not load.' }}
+        : 'Some data did not load. Reload to try again.' }}
       <button v-if="!offline" type="button" class="min-h-[44px] px-4 rounded-xl border border-current font-semibold" @click="reload">Reload</button>
     </div>
 
