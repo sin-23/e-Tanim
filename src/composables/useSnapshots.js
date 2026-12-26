@@ -14,8 +14,12 @@ import { ref, onUnmounted } from 'vue'
 import { db, storage } from '@/firebase'
 import { sysPath, systemId, watchSystem } from '@/composables/useSystemId'
 
-// Provisional (checklist 13.8). A request older than this counts as timed out.
+// Provisional. A request waits for as long as the Mini PC is away. It counts as
+// timed out only when the Mini PC has reported a cycle this long after the
+// request and the request is still there.
 export const REQUEST_TIMEOUT_MS = 15 * 60 * 1000
+export const requestTimedOut = (requestedAt, lastCycleAt) =>
+  typeof lastCycleAt === 'number' && lastCycleAt - requestedAt > REQUEST_TIMEOUT_MS
 
 /**
  * @returns {Promise<{ status: 'loaded', url: string } | { status: 'missing' | 'unavailable' | 'error' }>}

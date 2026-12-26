@@ -36,10 +36,10 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import BaseModal from '@/components/BaseModal.vue'
 import { formatDateTime } from '@/utils/formatTime'
-import { loadSnapshotUrl, requestSnapshot, entryLabel, REQUEST_TIMEOUT_MS } from '@/composables/useSnapshots'
+import { loadSnapshotUrl, requestSnapshot, entryLabel, requestTimedOut } from '@/composables/useSnapshots'
 
 const props = defineProps({
   open:          { type: Boolean, default: false },
@@ -58,9 +58,6 @@ defineEmits(['close'])
 // loading | loaded | missing | pending | timedout | requesting | failed | error | unavailable | none
 const state = ref('loading')
 const url = ref('')
-const now = ref(Date.now())
-const tick = setInterval(() => { now.value = Date.now() }, 15000)
-onUnmounted(() => clearInterval(tick))
 
 const entryLabelText = computed(() => {
   const i = props.entries.findIndex(e => e.id === props.entry.id)
@@ -68,7 +65,7 @@ const entryLabelText = computed(() => {
 })
 
 const request = computed(() => (props.entry.framePath ? props.requestsByPath[props.entry.framePath] : null))
-const requestAge = computed(() => (request.value ? now.value - request.value.requestedAt : 0))
+const timedOut = (r) => requestTimedOut(r.requestedAt, props.miniPc.lastCycleAt)
 
 async function load() {
   url.value = ''
@@ -84,7 +81,7 @@ watch(() => [props.open, props.entry.id, props.entry.framePath], ([o]) => { if (
 // While the image is missing, follow the request: pending, timed out, or done.
 const missingState = computed(() => {
   if (!request.value) return 'missing'
-  return requestAge.value < REQUEST_TIMEOUT_MS ? 'pending' : 'timedout'
+  return timedOut(request.value) ? 'timedout' : 'pending'
 })
 watch(missingState, (next, prev) => {
   // The Mini PC deletes the request after uploading, so pending -> missing means try again.
@@ -101,10 +98,9 @@ const limitReached = computed(() => props.requestsLeft === 0)
 // Requests still waiting, so one person cannot use up the daily uploads at once.
 const MAX_WAITING = 5
 const tooMany = computed(() => Object.values(props.requestsByPath)
-  .filter(r => now.value - r.requestedAt < REQUEST_TIMEOUT_MS).length >= MAX_WAITING)
-const requestAllowed = computed(() => !miniPcDown.value && !limitReached.value && !tooMany.value)
+  .filter(r => !timedOut(r)).length >= MAX_WAITING)
+const requestAllowed = computed(() => !limitReached.value && !tooMany.value)
 const blockedReason = computed(() => {
-  if (miniPcDown.value) return 'The Mini PC is offline. Request the snapshot again when it is back.'
   if (limitReached.value) return 'The daily request limit is reached. Try again tomorrow.'
   if (tooMany.value) return `${MAX_WAITING} requests are waiting. Try again when one arrives.`
   return ''
@@ -122,8 +118,10 @@ const headline = computed(() => ({
 }[state.value] || ''))
 const detail = computed(() => ({
   missing:     'This image was not uploaded automatically, or it was removed to save space. Request it from the Mini PC.',
-  pending:     request.value ? `Already requested ${formatDateTime(request.value.requestedAt)}. It appears here when the Mini PC has uploaded it.` : 'It appears here when the Mini PC has uploaded it.',
-  timedout:    'The Mini PC did not upload the image in time. Request it again.',
+  pending:     `${request.value ? `Requested ${formatDateTime(request.value.requestedAt)}. ` : ''}${miniPcDown.value
+    ? 'The Mini PC is offline and will upload it when it is back.'
+    : 'It appears here when the Mini PC has uploaded it.'}`,
+  timedout:    'The Mini PC is running but did not upload the image. Request it again.',
   failed:      'Check the connection and try again.',
   error:       'Check the connection and try again.',
   unavailable: 'Cloud Storage is not set up for this unit.',
