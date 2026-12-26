@@ -193,25 +193,16 @@
       @save="saveThresholds"
     >
       <template v-if="thresholdCfg?.kind === 'irrigation'">
-          <!-- The scale: decorative; the fields carry the same information as text -->
-          <div aria-hidden="true">
-            <div class="relative h-9">
-              <div class="absolute left-0 right-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-garden-border overflow-hidden">
-                <div class="absolute inset-y-0 left-0 bg-garden-warn/50" :style="{ width: scalePos(editThresholds.smEmergency) }" />
-                <div class="absolute inset-y-0 bg-garden-primary/35" :style="{ left: scalePos(editThresholds.smEmergency), width: scaleSpan(editThresholds.smEmergency, editThresholds.smNormal) }" />
-              </div>
-              <span v-if="scaleOk(editThresholds.smEmergency)" class="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-garden-warn-ink border-2 border-garden-surface" :style="{ left: scalePos(editThresholds.smEmergency) }" />
-              <span v-if="scaleOk(editThresholds.smNormal)" class="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-garden-primary border-2 border-garden-surface" :style="{ left: scalePos(editThresholds.smNormal) }" />
-              <span v-if="scaleOk(editThresholds.smStop)" class="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 bg-garden-info-ink border-2 border-garden-surface" :style="{ left: scalePos(editThresholds.smStop) }" />
-              <span v-if="currentMoisture !== null" class="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-garden-text" :style="{ left: scalePos(currentMoisture) }" />
-            </div>
-            <div class="flex justify-between text-xs text-garden-dim font-mono">
-              <span>20%</span>
-              <span v-if="currentMoisture !== null" class="text-garden-text">Now {{ currentMoisture }}%</span>
-              <span>90%</span>
-            </div>
-          </div>
-
+          <ThresholdScale
+            :min="MOISTURE_RANGE.min" :max="MOISTURE_RANGE.max"
+            :handles="scaleHandles" :now="currentMoisture"
+            @change="(key, value) => (editThresholds[key] = value)"
+          >
+            <template #fill="{ pos }">
+              <div class="absolute inset-y-0 left-0 bg-garden-warn/50" :style="{ width: pos(editThresholds.smEmergency) }" />
+              <div class="absolute inset-y-0 bg-garden-primary/35" :style="{ left: pos(editThresholds.smEmergency), width: scaleSpan(editThresholds.smEmergency, editThresholds.smNormal) }" />
+            </template>
+          </ThresholdScale>
 
         <fieldset class="space-y-4">
           <legend class="text-sm font-semibold text-garden-text mb-2">Soil moisture</legend>
@@ -272,6 +263,7 @@ import { ref as dbRef, set, update, onValue, get, off, serverTimestamp } from 'f
 import { logActivity } from '@/composables/useActivityLog'
 import { startServerTime, runRemainingMs } from '@/composables/useServerTime'
 import { useTempUnit } from '@/composables/useTempUnit'
+import ThresholdScale from '@/components/ThresholdScale.vue'
 import { inRange, RUN_SECONDS_RANGE, MOISTURE_RANGE, VPD_RANGE, MIST_TEMP_RANGE, MIST_HUM_RANGE } from '@/utils/configRanges'
 
 const { unitLabel, celsiusToDisplay, displayToCelsius } = useTempUnit()
@@ -545,9 +537,9 @@ const settingsTitle = computed(() =>
 // One entry per moisture field: the shape matches its marker on the scale,
 // so the meaning never depends on colour alone.
 const moistureFields = [
-  { key: 'smEmergency', label: 'Emergency start', hint: 'Waters even if VPD is low.',     shape: 'rotate-45',    ink: 'text-garden-warn-ink' },
-  { key: 'smNormal',    label: 'Normal start',    hint: 'Waters at or below this, if VPD is met.', shape: 'rounded-full', ink: 'text-garden-primary' },
-  { key: 'smStop',      label: 'Stop',            hint: 'Automatic irrigation ends early at this level.',   shape: '',             ink: 'text-garden-info-ink' },
+  { key: 'smEmergency', label: 'Emergency start', hint: 'Waters even if VPD is low.',     shape: 'rotate-45',    ink: 'text-garden-warn-ink', fill: 'bg-garden-warn-ink' },
+  { key: 'smNormal',    label: 'Normal start',    hint: 'Waters at or below this, if VPD is met.', shape: 'rounded-full', ink: 'text-garden-primary', fill: 'bg-garden-primary' },
+  { key: 'smStop',      label: 'Stop',            hint: 'Automatic irrigation ends early at this level.',   shape: '',             ink: 'text-garden-info-ink', fill: 'bg-garden-info-ink' },
 ]
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
@@ -574,11 +566,24 @@ const fieldErrors = computed(() => {
 })
 const showError = (k) => !!fieldErrors.value[k] && (attempted.value || touched.value[k])
 
-// Scale helpers (percent of the 0–100 track)
-const scaleOk   = (v) => isNum(v) && v >= 20 && v <= 90
-const scaleAt   = (v) => Math.min(100, Math.max(0, (v - 20) / 70 * 100))
-const scalePos  = (v) => (isNum(v) ? `${scaleAt(v)}%` : '0%')
-const scaleSpan = (a, b) => (scaleOk(a) && scaleOk(b) && b > a ? `${scaleAt(b) - scaleAt(a)}%` : '0%')
+// Draggable markers. Each stops at its neighbour, so dragging can never
+// produce an order the form would reject.
+const scaleSpan = (a, b) => (isNum(a) && isNum(b) && b > a ? `${(b - a) / (MOISTURE_RANGE.max - MOISTURE_RANGE.min) * 100}%` : '0%')
+const scaleHandles = computed(() => {
+  const t = editThresholds.value
+  const { min, max } = MOISTURE_RANGE
+  const within = (v, fallback) => (isNum(v) && v >= min && v <= max ? v : fallback)
+  const limits = {
+    smEmergency: [min, within(t.smNormal, max)],
+    smNormal:    [within(t.smEmergency, min), within(t.smStop, max + 1) - 1],
+    smStop:      [within(t.smNormal, min - 1) + 1, max],
+  }
+  return moistureFields.map(f => ({
+    key: f.key, label: f.label, value: t[f.key],
+    class: [f.shape, f.fill],
+    lo: limits[f.key][0], hi: limits[f.key][1],
+  }))
+})
 
 function resetFormState() {
   attempted.value = false

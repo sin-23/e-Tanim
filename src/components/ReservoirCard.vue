@@ -85,6 +85,10 @@
             </text>
             <text v-if="r.levelPct !== null" x="80" y="96" text-anchor="middle" font-size="14" font-weight="600" class="fill-garden-dim" font-family="Nunito, sans-serif">%</text>
           </svg>
+          <!-- Inside the ring, under the % sign: the number shown is the last good one -->
+          <div v-if="badRead" class="absolute inset-x-0 top-[7rem] flex justify-center">
+            <StatusBadge tone="danger" size="sm">⚠ Bad read</StatusBadge>
+          </div>
         </div>
 
         <!-- Linear bar with low-threshold marker -->
@@ -98,13 +102,18 @@
             <div class="absolute top-0 bottom-0 w-px bg-garden-text/30" :style="{ left: `${r.lowPct}%` }" />
           </div>
         </div>
-        <div class="mt-3 flex items-center justify-between text-[0.75rem] pt-3 border-t border-garden-border">
+        <div class="mt-3 flex items-center justify-between gap-2 text-[0.75rem] pt-3 border-t border-garden-border">
           <p class="text-[0.75rem]" :style="r.low ? { color: COLORS.danger, fontWeight: 600 } : {}" :class="!r.low ? 'text-garden-dim' : ''">
             <template v-if="r.error">{{ r.error }}</template>
-            <template v-else-if="r.sensorFault">Sensor not reading.</template>
-            <template v-else-if="r.low">Low level. Refill soon.</template>
+            <template v-else-if="r.low && !badRead">Low level. Refill soon.</template>
           </p>
-          <span class="text-garden-dim">Last update {{ lastUpdated(r) }}</span>
+          <!-- During a bad read, updatedAt is the time of the last good read (ESP32),
+               except when there has been none since it started (no level). -->
+          <span v-if="badRead" class="ml-auto text-right font-semibold text-garden-text">
+            <template v-if="r.levelPct !== null">Last good read: {{ r.levelPct }}% at {{ lastUpdated(r) }}</template>
+            <template v-else>No good read yet</template>
+          </span>
+          <span v-else class="ml-auto text-garden-dim">Last update {{ lastUpdated(r) }}</span>
         </div>
       </template>
     </div>
@@ -118,21 +127,15 @@
       @restore="resetToDefault"
       @save="save"
     >
-      <!-- The scale: decorative; the field carries the same information as text -->
-      <div aria-hidden="true">
-        <div class="relative h-9">
-          <div class="absolute left-0 right-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-garden-border overflow-hidden">
-            <div class="absolute inset-y-0 left-0 bg-garden-danger/40" :style="{ width: scaleOk ? `${editPct}%` : '0%' }" />
-          </div>
-          <span v-if="scaleOk" class="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-garden-danger-ink border-2 border-garden-surface" :style="{ left: `${editPct}%` }" />
-          <span v-if="r.levelPct !== null" class="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-garden-text" :style="{ left: `${r.levelPct}%` }" />
-        </div>
-        <div class="flex justify-between text-xs text-garden-dim font-mono">
-          <span>0%</span>
-          <span v-if="r.levelPct !== null" class="text-garden-text">Now {{ r.levelPct }}%</span>
-          <span>100%</span>
-        </div>
-      </div>
+      <ThresholdScale
+        :min="0" :max="100" :now="r.levelPct"
+        :handles="[{ key: 'low', value: editPct, label: 'Low-level alert', class: 'rotate-45 bg-garden-danger-ink', lo: RESERVOIR_LOW_MIN, hi: RESERVOIR_LOW_MAX }]"
+        @change="(key, value) => (editPct = value)"
+      >
+        <template #fill="{ pos }">
+          <div class="absolute inset-y-0 left-0 bg-garden-danger/40" :style="{ width: pos(editPct) }" />
+        </template>
+      </ThresholdScale>
 
       <ThresholdField
         :id="`low-pct-${r.id}`" v-model="editPct"
@@ -151,6 +154,7 @@
 import { computed, ref } from 'vue'
 import ThresholdField from '@/components/ThresholdField.vue'
 import ThresholdSettingsModal from '@/components/ThresholdSettingsModal.vue'
+import ThresholdScale from '@/components/ThresholdScale.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatDateTime } from '@/utils/formatTime'
 import { RESERVOIR_LOW_PCT, RESERVOIR_LOW_MIN, RESERVOIR_LOW_MAX } from '@/composables/useReservoirs'
@@ -163,6 +167,7 @@ const props = defineProps({
 // Emitted with { id, pct, done, fail }; the Reservoir page does the actual save.
 const emit = defineEmits(['save-threshold'])
 const r = computed(() => props.reservoir)
+const badRead = computed(() => !r.value.error && !!r.value.sensorFault)
 
 // ── Low-level alert settings ──
 const showSettings = ref(false)
@@ -182,7 +187,6 @@ const fieldError = computed(() => {
   return ''
 })
 const showError = computed(() => !!fieldError.value && (attempted.value || touched.value))
-const scaleOk = computed(() => !fieldError.value)
 
 function openSettings() {
   editPct.value = r.value.lowPct ?? RESERVOIR_LOW_PCT
