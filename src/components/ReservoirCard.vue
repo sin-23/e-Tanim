@@ -102,7 +102,7 @@
             <div class="absolute top-0 bottom-0 w-px bg-garden-text/30" :style="{ left: `${r.lowPct}%` }" />
           </div>
         </div>
-        <div class="mt-3 flex items-center justify-between gap-2 text-[0.75rem] pt-3 border-t border-garden-border">
+        <div class="mt-3 min-h-[3.25rem] flex items-center justify-between gap-2 text-[0.75rem] pt-3 border-t border-garden-border">
           <p class="text-[0.75rem]" :style="r.low ? { color: COLORS.danger, fontWeight: 600 } : {}" :class="!r.low ? 'text-garden-dim' : ''">
             <template v-if="r.error">{{ r.error }}</template>
             <template v-else-if="r.low && !badRead">Low level. Refill soon.</template>

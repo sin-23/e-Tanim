@@ -2,8 +2,8 @@
   <div class="p-4 lg:p-6 space-y-5 pb-12">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <!-- Each reservoir: title outside the card, like the other pages -->
-      <div v-for="r in reservoirs" :key="r.id">
-        <h2 class="text-sm font-bold text-garden-text mb-3 flex items-center gap-2">
+      <div v-for="r in reservoirs" :key="r.id" class="grid row-span-2 grid-rows-subgrid gap-y-3">
+        <h2 class="text-sm font-bold text-garden-text min-h-[1.75rem] flex flex-wrap items-center content-start gap-x-2 gap-y-1">
           <span class="text-base leading-none">{{ r.emoji }}</span>
           {{ r.label }}
           <span class="text-[0.75rem] font-medium text-garden-dim">· {{ r.subtitle }}</span>
